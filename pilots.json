@@ -1,0 +1,35 @@
+{
+  "ナターシャ・ケレンスキー": {
+    "name": "ナターシャ・ケレンスキー",
+    "callsign": "黒衣の未亡人",
+    "skill": 2,
+    "ability": "狙撃の達人 (Sniper)",
+    "assigned_mech": "ダイアウルフ Prime",
+    "kills": 5,
+    "status": "現役"
+  },
+  "モーガン・ケル": {
+    "name": "モーガン・ケル",
+    "callsign": "ファントム",
+    "skill": 2,
+    "ability": "幻影回避 (Dodge)",
+    "assigned_mech": "ヴィクター VTR-9B",
+    "kills": 3,
+    "status": "現役"
+  },
+  "イル・ニャーキッド": {
+    "team": "リムワールド",
+    "name": "イル・ニャーキッド",
+    "stat_s": 3,
+    "stat_m": 3,
+    "stat_l": 4,
+    "tech": 4,
+    "mentality": 3,
+    "acc_s": 0.0,
+    "acc_m": 0.0,
+    "acc_l": 0.0,
+    "kills": 0,
+    "losses": 0,
+    "skills": "特になし"
+  }
+}

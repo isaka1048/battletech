@@ -1,0 +1,57 @@
+{
+  "カタパルト": {
+    "name": "カタパルト",
+    "model": "",
+    "role": "Brawler",
+    "pv": 34,
+    "size": 3,
+    "weight": 65,
+    "tmm": 1,
+    "mv": 8,
+    "jump": 8,
+    "dmg_s": 2,
+    "dmg_m": 3,
+    "dmg_l": 3,
+    "armor": 5,
+    "structure": 5,
+    "skills": [
+      "PRB (索敵プローブ)",
+      "ECM (電子戦)",
+      "AC/20"
+    ],
+    "ai": "遠距離支援型"
+  },
+  "ヴィクター": {
+    "name": "ヴィクター",
+    "pv": 41,
+    "mv": 8,
+    "armor": 7,
+    "structure": 4,
+    "dmg_s": 4,
+    "dmg_m": 4,
+    "dmg_l": 0,
+    "ai": "近接突撃型"
+  },
+  "ダイアウルフ": {
+    "name": "ダイアウルフ",
+    "pv": 58,
+    "mv": 6,
+    "armor": 10,
+    "structure": 8,
+    "dmg_s": 5,
+    "dmg_m": 5,
+    "dmg_l": 4,
+    "ai": "標準バランス型"
+  },
+  "フラッシュマン": {
+    "name": "フラッシュマン",
+    "pv": 39,
+    "mv": 10,
+    "armor": 7,
+    "structure": 6,
+    "dmg_s": 4,
+    "dmg_m": 4,
+    "dmg_l": 2,
+    "ai": "中距離射撃型"
+  }
+}
