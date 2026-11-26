@@ -65,7 +65,11 @@ with col_s2:
     curr_ai = target.get("ai", "標準バランス型")
     new_ai = st.selectbox("🧠 AI方針", ai_list, index=ai_list.index(curr_ai) if curr_ai in ai_list else 0)
 
-# --- 保存処理（画面にハッキリ表示する版！） ---
+# 診断結果を画面に記憶しておく枠
+if "sync_result" not in st.session_state:
+    st.session_state.sync_result = None
+
+# --- 保存処理 ---
 if st.button("💾 この内容で機体データを保存する", type="primary", use_container_width=True):
     if new_name.strip() == "":
         st.error("機体名を入力してください！")
@@ -80,37 +84,39 @@ if st.button("💾 この内容で機体データを保存する", type="primary
             "skills": new_skills, "ai": new_ai
         }
         
-        # 画面にデカデカとテスト通信の結果を出す！
-        st.write("--- 🔍 通信テスト結果 ---")
-        
-        if "GITHUB_TOKEN" not in st.secrets:
-            st.error("❌ エラー：StreamlitのSecretsに GITHUB_TOKEN が見つかりません！")
-        else:
-            token = st.secrets["GITHUB_TOKEN"]
-            url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/mechs.json"
-            headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
-            
-            res = requests.get(url, headers=headers)
-            st.write(f"GitHubとの接続確認: ステータス {res.status_code}")
-            
-            if res.status_code != 200:
-                st.error(f"❌ 接続失敗！理由: {res.text}")
+        # 金庫送信テスト
+        try:
+            if "GITHUB_TOKEN" not in st.secrets:
+                st.session_state.sync_result = ("error", "❌ Secretsに GITHUB_TOKEN が入っていません！")
             else:
-                sha = res.json().get("sha")
-                json_str = json.dumps(mechs, ensure_ascii=False, indent=2)
-                content_b64 = base64.b64encode(json_str.encode("utf-8")).decode("utf-8")
+                token = st.secrets["GITHUB_TOKEN"]
+                url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/mechs.json"
+                headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
                 
-                payload = {
-                    "message": f"🤖 Auto-save mechs.json from App",
-                    "content": content_b64,
-                    "branch": BRANCH,
-                    "sha": sha
-                }
-                put_res = requests.put(url, headers=headers, json=payload)
-                if put_res.status_code in [200, 201]:
-                    st.success("🎉 大成功！！！GitHub金庫への自動書き込みが完了しました！！！")
+                res = requests.get(url, headers=headers)
+                if res.status_code != 200:
+                    st.session_state.sync_result = ("error", f"❌ 接続エラー ({res.status_code}): {res.text}")
                 else:
-                    st.error(f"❌ 書き込み失敗！ステータス {put_res.status_code}: {put_res.text}")
+                    sha = res.json().get("sha")
+                    json_str = json.dumps(mechs, ensure_ascii=False, indent=2)
+                    content_b64 = base64.b64encode(json_str.encode("utf-8")).decode("utf-8")
+                    payload = {"message": "Auto-save", "content": content_b64, "branch": BRANCH, "sha": sha}
+                    put_res = requests.put(url, headers=headers, json=payload)
+                    
+                    if put_res.status_code in [200, 201]:
+                        st.session_state.sync_result = ("success", "🎉 大成功！！！GitHub金庫への自動セーブが完了しました！！！")
+                    else:
+                        st.session_state.sync_result = ("error", f"❌ 書込エラー ({put_res.status_code}): {put_res.text}")
+        except Exception as e:
+            st.session_state.sync_result = ("error", f"❌ 予期せぬエラー: {e}")
+
+# 画面に固定表示（消えない！）
+if st.session_state.sync_result:
+    res_type, res_msg = st.session_state.sync_result
+    if res_type == "success":
+        st.success(res_msg)
+    else:
+        st.error(res_msg)
 
 st.divider()
 st.dataframe(pd.DataFrame(list(mechs.values())), use_container_width=True, hide_index=True)
