@@ -1,52 +1,11 @@
 import streamlit as st
 import pandas as pd
-import json
-import os
+from data_manager import get_mechs, save_mechs
 
 st.set_page_config(page_title="機体エディット", page_icon="🛠️", layout="wide")
 st.title("🛠️ メック・エディット（公式スペック準拠）")
 
-MECH_FILE = "mechs.json"
-
-default_mechs = {
-    "カタパルト CPLT-C1": {
-        "name": "カタパルト", "model": "CPLT-C1", "role": "Missile Boat",
-        "pv": 34, "size": 3, "weight": 65, "tmm": 1, "mv": 8, "jump": 4,
-        "dmg_s": 2, "dmg_m": 3, "dmg_l": 3, "armor": 5, "structure": 5,
-        "skills": ["IF1 (間接射撃)", "LRM1/1/1"], "ai": "遠距離支援型"
-    },
-    "ヴィクター VTR-9B": {
-        "name": "ヴィクター", "model": "VTR-9B", "role": "Juggernaut",
-        "pv": 41, "size": 4, "weight": 80, "tmm": 1, "mv": 8, "jump": 8,
-        "dmg_s": 4, "dmg_m": 4, "dmg_l": 0, "armor": 7, "structure": 4,
-        "skills": ["AC/20", "JUMP (跳躍格闘)"], "ai": "近接突撃型"
-    },
-    "ダイアウルフ Prime": {
-        "name": "ダイアウルフ", "model": "Prime", "role": "Sniper",
-        "pv": 58, "size": 4, "weight": 100, "tmm": 1, "mv": 6, "jump": 0,
-        "dmg_s": 5, "dmg_m": 5, "dmg_l": 4, "armor": 10, "structure": 8,
-        "skills": ["CASE (誘爆防止)", "AMS (対空防衛)"], "ai": "標準バランス型"
-    },
-    "フラッシュマン FLS-8K": {
-        "name": "フラッシュマン", "model": "FLS-8K", "role": "Brawler",
-        "pv": 39, "size": 3, "weight": 75, "tmm": 2, "mv": 10, "jump": 0,
-        "dmg_s": 4, "dmg_m": 4, "dmg_l": 2, "armor": 7, "structure": 6,
-        "skills": ["ENE (エネルギー兵器特化)"], "ai": "中距離射撃型"
-    }
-}
-
-def load_json(file, defaults):
-    if not os.path.exists(file):
-        with open(file, "w", encoding="utf-8") as f:
-            json.dump(defaults, f, ensure_ascii=False, indent=2)
-    with open(file, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-def save_json(file, data):
-    with open(file, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-mechs = load_json(MECH_FILE, default_mechs)
+mechs = get_mechs()
 
 mech_keys = list(mechs.keys())
 selected_key = st.selectbox("編集する機体を選択:", mech_keys + ["【新規機体を作成】"])
@@ -86,7 +45,6 @@ with col_b7:
 with col_b8:
     new_mv = st.number_input("MV (移動力)", 2, 30, int(target.get("mv", 8)))
 with col_b9:
-    # 🚀 MVの横に「ジャンプ」を追加！
     new_jump = st.number_input("ジャンプ (JJ)", 0, 30, int(target.get("jump", 0)), help="0ならジャンプなし")
 
 # --- 防御・耐久 ---
@@ -109,20 +67,17 @@ with col_a3: new_ll = st.number_input("LL (遠)", 0, 15, target.get("dmg_l", 2))
 
 col_s1, col_s2 = st.columns([2, 1])
 with col_s1:
-    # 🎯 スキル（最大4つまで選べる！）
     skill_preset = [
         "ECM (電子戦)", "AMS (対空防衛)", "CASE (弾薬誘爆防止)", "IF1 (間接射撃)",
         "LRM1/1/1", "AC/20", "ENE (エネルギー兵器)", "MEL (格闘強化)", "PRB (索敵プローブ)", "TSM (筋繊維強化)"
     ]
     curr_skills = target.get("skills", [])
-    # 既存のスキルがプリセットにない場合も保持する
     all_options = list(set(skill_preset + curr_skills))
     new_skills = st.multiselect(
         "🎯 機体スキル・特殊アビリティ (最大4つまで)",
         options=all_options,
         default=curr_skills,
-        max_selections=4,
-        help="機体の持つ特殊兵装やアビリティを最大4つまで設定できます"
+        max_selections=4
     )
 
 with col_s2:
@@ -130,7 +85,7 @@ with col_s2:
     curr_ai = target.get("ai", "標準バランス型")
     new_ai = st.selectbox("🧠 AI行動方針", ai_list, index=ai_list.index(curr_ai) if curr_ai in ai_list else 0)
 
-# --- 保存処理 ---
+# --- 保存処理（ここで金庫へ自動送信！） ---
 if st.button("💾 この内容で機体データを保存する", type="primary", use_container_width=True):
     if new_name.strip() == "":
         st.error("機体名を入力してください！")
@@ -144,21 +99,19 @@ if st.button("💾 この内容で機体データを保存する", type="primary
             "armor": new_armor, "structure": new_structure,
             "skills": new_skills, "ai": new_ai
         }
-        save_json(MECH_FILE, mechs)
-        st.success(f"『{mech_key}』のスペックを完全保存しました！")
+        # 🚀 ここで最新の自動セーブ関数を呼ぶ！
+        save_mechs(mechs)
+        st.success(f"『{mech_key}』を保存＆金庫（GitHub）に自動同期しました！")
         st.rerun()
 
-# --- 機体スペック一覧表（右から2番目にスキルを配置！） ---
+# --- 機体スペック一覧表 ---
 st.divider()
 st.markdown("#### 📋 登録済みメック・スペック一覧")
 table_data = []
 for k, m in mechs.items():
-    # ジャンプの表記（例: 8" または 8"/8"j）
     mv_str = f"{m.get('mv', 8)}\""
     jump_val = m.get('jump', 0)
     jump_str = f"{jump_val}\"j" if jump_val > 0 else "-"
-    
-    # スキルをカンマ区切りで表示
     skills_list = m.get("skills", [])
     skills_str = ", ".join(skills_list) if skills_list else "-"
 
@@ -178,8 +131,8 @@ for k, m in mechs.items():
         "A": m.get("armor", "-"),
         "S": m.get("structure", "-"),
         "TA": m.get("armor", 0) + m.get("structure", 0),
-        "スキル (最大4)": skills_str,  # 👈 右から2番目！
-        "AI": m.get("ai", "-")          # 👈 一番右！
+        "スキル (最大4)": skills_str,
+        "AI": m.get("ai", "-")
     })
 
 st.dataframe(pd.DataFrame(table_data), use_container_width=True, hide_index=True)
