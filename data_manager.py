@@ -59,25 +59,23 @@ default_pilots = {
     }
 }
 
-# --- GitHubへの自動コミット関数（金庫へ直接セーブ！） ---
+# --- GitHubへの自動コミット関数（原因診断つき！） ---
 def sync_to_github(filename, data):
     try:
-        # StreamlitのSecretsからトークンを取得
-        token = st.secrets.get("GITHUB_TOKEN", None)
-        if not token:
-            return  # ローカル実行時はスキップ
+        if "GITHUB_TOKEN" not in st.secrets:
+            st.warning("⚠️ ローカル環境のためGitHub同期はスキップされました")
+            return
             
+        token = st.secrets["GITHUB_TOKEN"]
         url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{filename}"
         headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json"
         }
         
-        # 現在のファイルのSHA（バージョン番号）を取得
         res = requests.get(url, headers=headers)
         sha = res.json().get("sha") if res.status_code == 200 else None
         
-        # 新しいデータをBase64に変換して送信
         json_str = json.dumps(data, ensure_ascii=False, indent=2)
         content_b64 = base64.b64encode(json_str.encode("utf-8")).decode("utf-8")
         
@@ -89,9 +87,15 @@ def sync_to_github(filename, data):
         if sha:
             payload["sha"] = sha
             
-        requests.put(url, headers=headers, json=payload)
+        put_res = requests.put(url, headers=headers, json=payload)
+        
+        if put_res.status_code in [200, 201]:
+            st.toast("☁️ GitHub金庫への自動保存に成功しました！", icon="✅")
+        else:
+            st.error(f"❌ GitHub送信エラー ({put_res.status_code}): {put_res.text}")
+            
     except Exception as e:
-        pass  # エラーが起きても画面は止めない
+        st.error(f"❌ システムエラー: {e}")
 
 # --- ローカル ＆ クラウド共通の読み書き ---
 def load_data(file, defaults):
@@ -102,10 +106,8 @@ def load_data(file, defaults):
         return json.load(f)
 
 def save_data(file, data):
-    # 1. サーバーのローカルに保存
     with open(file, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
-    # 2. GitHub（金庫）にも自動で送信！
     sync_to_github(file, data)
 
 def get_mechs(): return load_data(MECH_FILE, default_mechs)
