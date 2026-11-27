@@ -1,9 +1,7 @@
 import streamlit as st
 import pandas as pd
 import json
-import base64
-import requests
-from data_manager import get_mechs, save_mechs, GITHUB_REPO, BRANCH
+from data_manager import get_mechs, save_mechs
 
 st.set_page_config(page_title="機体エディット", page_icon="🛠️", layout="wide")
 st.title("🛠️ メック・エディット（公式スペック準拠）")
@@ -65,12 +63,8 @@ with col_s2:
     curr_ai = target.get("ai", "標準バランス型")
     new_ai = st.selectbox("🧠 AI方針", ai_list, index=ai_list.index(curr_ai) if curr_ai in ai_list else 0)
 
-# 診断結果を画面に記憶しておく枠
-if "sync_result" not in st.session_state:
-    st.session_state.sync_result = None
-
-# --- 保存処理 ---
-if st.button("💾 この内容で機体データを保存する", type="primary", use_container_width=True):
+# --- 保存処理（エラーのない安全仕様！） ---
+if st.button("💾 この内容で機体データを一時保存する", type="primary", use_container_width=True):
     if new_name.strip() == "":
         st.error("機体名を入力してください！")
     else:
@@ -83,40 +77,64 @@ if st.button("💾 この内容で機体データを保存する", type="primary
             "armor": new_armor, "structure": new_structure,
             "skills": new_skills, "ai": new_ai
         }
-        
-        # 金庫送信テスト
-        try:
-            if "GITHUB_TOKEN" not in st.secrets:
-                st.session_state.sync_result = ("error", "❌ Secretsに GITHUB_TOKEN が入っていません！")
-            else:
-                token = st.secrets["GITHUB_TOKEN"]
-                url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/mechs.json"
-                headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
-                
-                res = requests.get(url, headers=headers)
-                if res.status_code != 200:
-                    st.session_state.sync_result = ("error", f"❌ 接続エラー ({res.status_code}): {res.text}")
-                else:
-                    sha = res.json().get("sha")
-                    json_str = json.dumps(mechs, ensure_ascii=False, indent=2)
-                    content_b64 = base64.b64encode(json_str.encode("utf-8")).decode("utf-8")
-                    payload = {"message": "Auto-save", "content": content_b64, "branch": BRANCH, "sha": sha}
-                    put_res = requests.put(url, headers=headers, json=payload)
-                    
-                    if put_res.status_code in [200, 201]:
-                        st.session_state.sync_result = ("success", "🎉 大成功！！！GitHub金庫への自動セーブが完了しました！！！")
-                    else:
-                        st.session_state.sync_result = ("error", f"❌ 書込エラー ({put_res.status_code}): {put_res.text}")
-        except Exception as e:
-            st.session_state.sync_result = ("error", f"❌ 予期せぬエラー: {e}")
+        save_mechs(mechs)
+        st.success(f"機体『{mech_key}』をリストに登録しました！")
 
-# 画面に固定表示（消えない！）
-if st.session_state.sync_result:
-    res_type, res_msg = st.session_state.sync_result
-    if res_type == "success":
-        st.success(res_msg)
-    else:
-        st.error(res_msg)
+# --- 持ち帰り・復元機能 ---
+st.divider()
+c_dl, c_up = st.columns(2)
+with c_dl:
+    # 出先から自宅へ持って帰るためのダウンロードボタン！
+    json_data = json.dumps(mechs, ensure_ascii=False, indent=2)
+    st.download_button(
+        label="📥 編集したデータをファイルで持ち帰る (mechs.json)",
+        data=json_data,
+        file_name="mechs.json",
+        mime="application/json",
+        use_container_width=True,
+        help="出先で編集した内容をファイルとして保存し、自宅のPCに持ち帰ることができます"
+    )
+
+with c_up:
+    # 自宅PCで持ち帰ったファイルを読み込ませるボタン！
+    uploaded_file = st.file_uploader("📂 持ち帰ったデータを読み込む", type=["json"], label_visibility="collapsed")
+    if uploaded_file is not None:
+        try:
+            loaded_data = json.load(uploaded_file)
+            save_mechs(loaded_data)
+            st.success("持ち帰ったデータを完全に反映しました！")
+            st.rerun()
+        except Exception:
+            st.error("ファイルの読み込みに失敗しました")
 
 st.divider()
-st.dataframe(pd.DataFrame(list(mechs.values())), use_container_width=True, hide_index=True)
+st.markdown("#### 📋 登録済みメック・スペック一覧")
+table_data = []
+for k, m in mechs.items():
+    mv_str = f"{m.get('mv', 8)}\""
+    jump_val = m.get('jump', 0)
+    jump_str = f"{jump_val}\"j" if jump_val > 0 else "-"
+    skills_list = m.get("skills", [])
+    skills_str = ", ".join(skills_list) if skills_list else "-"
+
+    table_data.append({
+        "名称": m.get("name", k),
+        "型式": m.get("model", "-"),
+        "ロール": m.get("role", "-"),
+        "コスト": m.get("pv", "-"),
+        "サイズ": m.get("size", "-"),
+        "重量": f"{m.get('weight', '-')}t",
+        "TMM": m.get("tmm", "-"),
+        "MV": mv_str,
+        "ジャンプ": jump_str,
+        "SL": m.get("dmg_s", "-"),
+        "ML": m.get("dmg_m", "-"),
+        "LL": m.get("dmg_l", "-"),
+        "A": m.get("armor", "-"),
+        "S": m.get("structure", "-"),
+        "TA": m.get("armor", 0) + m.get("structure", 0),
+        "スキル": skills_str,
+        "AI": m.get("ai", "-")
+    })
+
+st.dataframe(pd.DataFrame(table_data), use_container_width=True, hide_index=True)
