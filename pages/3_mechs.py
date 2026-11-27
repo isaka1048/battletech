@@ -14,8 +14,8 @@ selected_key = st.selectbox("編集する機体を選択:", mech_keys + ["【新
 if selected_key == "【新規機体を作成】":
     target = {
         "name": "", "model": "", "role": "Brawler", "pv": 35, "size": 3, "weight": 60,
-        "tmm": 1, "mv": 8, "jump": 0, "dmg_s": 2, "dmg_m": 2, "dmg_l": 1,
-        "armor": 5, "structure": 5, "skills": [], "ai": "標準バランス型"
+        "tmm": 1, "mv": 8, "jump": 0, "dmg_s": 2, "dmg_m": 2, "dmg_l": 1, "hs": 2,
+        "armor": 5, "structure": 5, "skills": []
     }
 else:
     target = mechs[selected_key]
@@ -40,6 +40,15 @@ with col_b7: new_tmm = st.number_input("TMM", 0, 5, target.get("tmm", 1))
 with col_b8: new_mv = st.number_input("MV (移動力)", 2, 30, int(target.get("mv", 8)))
 with col_b9: new_jump = st.number_input("ジャンプ (JJ)", 0, 30, int(target.get("jump", 0)))
 
+# --- 火力 ＆ 放熱器 (HS) ---
+st.markdown("#### 💥 火力 ＆ 放熱器 (HS)")
+col_a1, col_a2, col_a3, col_a4 = st.columns(4)
+with col_a1: new_sl = st.number_input("SL (近)", 0, 15, target.get("dmg_s", 2))
+with col_a2: new_ml = st.number_input("ML (中)", 0, 15, target.get("dmg_m", 2))
+with col_a3: new_ll = st.number_input("LL (遠)", 0, 15, target.get("dmg_l", 2))
+# 🚀 LLの横（Aの前）に「HS」を新設！
+with col_a4: new_hs = st.number_input("HS (ヒートシンク/排熱)", 0, 10, int(target.get("hs", 2)), help="機体の排熱・放熱能力")
+
 # --- 防御・耐久 ---
 st.markdown("#### 🛡️ 装甲・耐久")
 col_d1, col_d2, col_d3 = st.columns(3)
@@ -47,23 +56,13 @@ with col_d1: new_armor = st.slider("A: 装甲値", 1, 20, target.get("armor", 5)
 with col_d2: new_structure = st.slider("S: 構造力", 1, 15, target.get("structure", 5))
 with col_d3: st.metric("TA (トータル耐久)", f"{new_armor + new_structure}")
 
-# --- 火力 ＆ スキル ＆ AI ---
-col_a1, col_a2, col_a3 = st.columns(3)
-with col_a1: new_sl = st.number_input("SL (近)", 0, 15, target.get("dmg_s", 2))
-with col_a2: new_ml = st.number_input("ML (中)", 0, 15, target.get("dmg_m", 2))
-with col_a3: new_ll = st.number_input("LL (遠)", 0, 15, target.get("dmg_l", 2))
+# --- 特殊スキル（AIが消えてスッキリ横幅アップ！） ---
+st.markdown("#### 🎯 特殊スキル・装備")
+skill_preset = ["ECM (電子戦)", "AMS (対空防衛)", "CASE (弾薬誘爆防止)", "IF1 (間接射撃)", "LRM1/1/1", "AC/20", "ENE (エネルギー兵器)", "MEL (格闘強化)", "PRB (索敵プローブ)", "TSM (筋繊維強化)"]
+curr_skills = target.get("skills", [])
+new_skills = st.multiselect("🎯 機体スキル・アビリティ (最大4つまで)", list(set(skill_preset + curr_skills)), default=curr_skills, max_selections=4)
 
-col_s1, col_s2 = st.columns([2, 1])
-with col_s1:
-    skill_preset = ["ECM (電子戦)", "AMS (対空防衛)", "CASE (弾薬誘爆防止)", "IF1 (間接射撃)", "LRM1/1/1", "AC/20", "ENE (エネルギー兵器)", "MEL (格闘強化)", "PRB (索敵プローブ)", "TSM (筋繊維強化)"]
-    curr_skills = target.get("skills", [])
-    new_skills = st.multiselect("🎯 特殊スキル", list(set(skill_preset + curr_skills)), default=curr_skills, max_selections=4)
-with col_s2:
-    ai_list = ["近接突撃型", "中距離射撃型", "遠距離支援型", "標準バランス型"]
-    curr_ai = target.get("ai", "標準バランス型")
-    new_ai = st.selectbox("🧠 AI方針", ai_list, index=ai_list.index(curr_ai) if curr_ai in ai_list else 0)
-
-# --- 保存処理（エラーのない安全仕様！） ---
+# --- 保存処理 ---
 if st.button("💾 この内容で機体データを一時保存する", type="primary", use_container_width=True):
     if new_name.strip() == "":
         st.error("機体名を入力してください！")
@@ -74,8 +73,9 @@ if st.button("💾 この内容で機体データを一時保存する", type="p
             "size": new_size, "weight": new_weight, "tmm": new_tmm,
             "mv": new_mv, "jump": new_jump,
             "dmg_s": new_sl, "dmg_m": new_ml, "dmg_l": new_ll,
+            "hs": new_hs,  # 👈 HSを保存！
             "armor": new_armor, "structure": new_structure,
-            "skills": new_skills, "ai": new_ai
+            "skills": new_skills
         }
         save_mechs(mechs)
         st.success(f"機体『{mech_key}』をリストに登録しました！")
@@ -84,19 +84,16 @@ if st.button("💾 この内容で機体データを一時保存する", type="p
 st.divider()
 c_dl, c_up = st.columns(2)
 with c_dl:
-    # 出先から自宅へ持って帰るためのダウンロードボタン！
     json_data = json.dumps(mechs, ensure_ascii=False, indent=2)
     st.download_button(
         label="📥 編集したデータをファイルで持ち帰る (mechs.json)",
         data=json_data,
         file_name="mechs.json",
         mime="application/json",
-        use_container_width=True,
-        help="出先で編集した内容をファイルとして保存し、自宅のPCに持ち帰ることができます"
+        use_container_width=True
     )
 
 with c_up:
-    # 自宅PCで持ち帰ったファイルを読み込ませるボタン！
     uploaded_file = st.file_uploader("📂 持ち帰ったデータを読み込む", type=["json"], label_visibility="collapsed")
     if uploaded_file is not None:
         try:
@@ -107,6 +104,7 @@ with c_up:
         except Exception:
             st.error("ファイルの読み込みに失敗しました")
 
+# --- 機体スペック一覧表（新並び順！） ---
 st.divider()
 st.markdown("#### 📋 登録済みメック・スペック一覧")
 table_data = []
@@ -130,11 +128,11 @@ for k, m in mechs.items():
         "SL": m.get("dmg_s", "-"),
         "ML": m.get("dmg_m", "-"),
         "LL": m.get("dmg_l", "-"),
+        "HS": m.get("hs", 2),           # 👈 LLの横！
         "A": m.get("armor", "-"),
         "S": m.get("structure", "-"),
         "TA": m.get("armor", 0) + m.get("structure", 0),
-        "スキル": skills_str,
-        "AI": m.get("ai", "-")
+        "スキル": skills_str             # 👈 一番右端！
     })
 
 st.dataframe(pd.DataFrame(table_data), use_container_width=True, hide_index=True)
