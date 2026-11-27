@@ -1,17 +1,10 @@
 import json
 import os
-import base64
-import requests
-import streamlit as st
 
 MECH_FILE = "mechs.json"
 TEAM_FILE = "teams.json"
 PILOT_FILE = "pilots.json"
 
-GITHUB_REPO = "isaka1048/battletech"
-BRANCH = "main"
-
-# 初期データ
 default_mechs = {
     "カタパルト CPLT-C1": {
         "name": "カタパルト", "model": "CPLT-C1", "role": "Missile Boat",
@@ -59,45 +52,7 @@ default_pilots = {
     }
 }
 
-# --- GitHubへの自動コミット関数（原因診断つき！） ---
-def sync_to_github(filename, data):
-    try:
-        if "GITHUB_TOKEN" not in st.secrets:
-            st.warning("⚠️ ローカル環境のためGitHub同期はスキップされました")
-            return
-            
-        token = st.secrets["GITHUB_TOKEN"]
-        url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{filename}"
-        headers = {
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json"
-        }
-        
-        res = requests.get(url, headers=headers)
-        sha = res.json().get("sha") if res.status_code == 200 else None
-        
-        json_str = json.dumps(data, ensure_ascii=False, indent=2)
-        content_b64 = base64.b64encode(json_str.encode("utf-8")).decode("utf-8")
-        
-        payload = {
-            "message": f"🤖 Auto-save {filename} from BattleTech App",
-            "content": content_b64,
-            "branch": BRANCH
-        }
-        if sha:
-            payload["sha"] = sha
-            
-        put_res = requests.put(url, headers=headers, json=payload)
-        
-        if put_res.status_code in [200, 201]:
-            st.toast("☁️ GitHub金庫への自動保存に成功しました！", icon="✅")
-        else:
-            st.error(f"❌ GitHub送信エラー ({put_res.status_code}): {put_res.text}")
-            
-    except Exception as e:
-        st.error(f"❌ システムエラー: {e}")
-
-# --- ローカル ＆ クラウド共通の読み書き ---
+# --- シンプルで安全な読み書き（通信エラーゼロ！） ---
 def load_data(file, defaults):
     if not os.path.exists(file):
         with open(file, "w", encoding="utf-8") as f:
@@ -108,7 +63,6 @@ def load_data(file, defaults):
 def save_data(file, data):
     with open(file, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
-    sync_to_github(file, data)
 
 def get_mechs(): return load_data(MECH_FILE, default_mechs)
 def save_mechs(mechs): save_data(MECH_FILE, mechs)
