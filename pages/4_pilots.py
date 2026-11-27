@@ -9,16 +9,15 @@ st.title("👨‍✈️ パイロット能力名鑑（ステータス＆戦績�
 PILOT_FILE = "pilots.json"
 TEAM_FILE = "teams.json"
 
-# 初期データ
 default_pilots = {
     "ナターシャ・ケレンスキー": {
-        "team": "ウルフ竜騎兵団", "name": "ナターシャ・ケレンスキー",
+        "team": "ウルフ竜騎兵団", "name": "ナターシャ・ケレンスキー", "ai": "遠距離支援型",
         "stat_s": 8, "stat_m": 9, "stat_l": 10, "tech": 9, "mentality": 10,
         "acc_s": 85.0, "acc_m": 88.5, "acc_l": 92.0,
         "kills": 12, "losses": 0, "skills": "絶対零度 / 狙撃の極意"
     },
     "モーガン・ケル": {
-        "team": "ダヴィオン親衛隊", "name": "モーガン・ケル",
+        "team": "ダヴィオン親衛隊", "name": "モーガン・ケル", "ai": "中距離射撃型",
         "stat_s": 9, "stat_m": 8, "stat_l": 7, "tech": 10, "mentality": 9,
         "acc_s": 88.0, "acc_m": 82.0, "acc_l": 74.0,
         "kills": 9, "losses": 1, "skills": "ファントム・エコー / 幻影回避"
@@ -46,7 +45,7 @@ selected_key = st.selectbox("編集するパイロットを選択:", pilot_keys 
 
 if selected_key == "【新規パイロットを登録】":
     target = {
-        "team": "(フリー / 無所属)", "name": "",
+        "team": "(フリー / 無所属)", "name": "", "ai": "標準バランス型",
         "stat_s": 5, "stat_m": 5, "stat_l": 5, "tech": 5, "mentality": 5,
         "acc_s": 0.0, "acc_m": 0.0, "acc_l": 0.0,
         "kills": 0, "losses": 0, "skills": "特になし"
@@ -56,9 +55,9 @@ else:
 
 st.divider()
 
-# --- 1. 基本情報 ---
+# --- 1. 基本プロフィール ---
 st.markdown("#### 📋 基本プロフィール")
-col_b1, col_b2, col_b3 = st.columns([1.5, 2, 2])
+col_b1, col_b2, col_b3, col_b4 = st.columns([1.5, 2, 1.8, 2])
 with col_b1:
     curr_team = target.get("team", "(フリー / 無所属)")
     team_idx = team_list.index(curr_team) if curr_team in team_list else 0
@@ -66,44 +65,40 @@ with col_b1:
 with col_b2:
     new_name = st.text_input("パイロット名", value=target.get("name", ""))
 with col_b3:
+    # 🚀 名前と近距離の間に「AIタイプ」を新設！
+    ai_options = ["近接突撃型", "中距離射撃型", "遠距離支援型", "標準バランス型", "ヒット＆アウェイ型", "狙撃特化型"]
+    curr_ai = target.get("ai", "標準バランス型")
+    new_ai = st.selectbox("🧠 AIタイプ (行動方針)", ai_options, index=ai_options.index(curr_ai) if curr_ai in ai_options else 3)
+with col_b4:
     new_skills = st.text_input("スキル / 特殊能力", value=target.get("skills", "特になし"))
 
-# --- 2. パイロット能力値 (1〜10) ---
+# --- 2. パイロット潜在能力 (1〜10) ---
 st.markdown("#### 🧠 パイロット潜在能力（1〜10）")
 c_s1, c_s2, c_s3, c_s4, c_s5 = st.columns(5)
-with c_s1:
-    new_stat_s = st.slider("近距離適性", 1, 10, target.get("stat_s", 5))
-with c_s2:
-    new_stat_m = st.slider("中距離適性", 1, 10, target.get("stat_m", 5))
-with c_s3:
-    new_stat_l = st.slider("遠距離適性", 1, 10, target.get("stat_l", 5))
-with c_s4:
-    new_tech = st.slider("テクニック", 1, 10, target.get("tech", 5))
-with c_s5:
-    new_mentality = st.slider("メンタリティ", 1, 10, target.get("mentality", 5))
+with c_s1: new_stat_s = st.slider("近距離適性", 1, 10, target.get("stat_s", 5))
+with c_s2: new_stat_m = st.slider("中距離適性", 1, 10, target.get("stat_m", 5))
+with c_s3: new_stat_l = st.slider("遠距離適性", 1, 10, target.get("stat_l", 5))
+with c_s4: new_tech = st.slider("テクニック", 1, 10, target.get("tech", 5))
+with c_s5: new_mentality = st.slider("メンタリティ", 1, 10, target.get("mentality", 5))
 
 # --- 3. 個人戦績・スタッツ ---
 st.markdown("#### 📊 個人戦績・命中率データ")
 c_st1, c_st2, c_st3, c_st4, c_st5 = st.columns(5)
-with c_st1:
-    new_acc_s = st.number_input("近距離命中率 (%)", 0.0, 100.0, float(target.get("acc_s", 0.0)), step=0.1)
-with c_st2:
-    new_acc_m = st.number_input("中距離命中率 (%)", 0.0, 100.0, float(target.get("acc_m", 0.0)), step=0.1)
-with c_st3:
-    new_acc_l = st.number_input("遠距離命中率 (%)", 0.0, 100.0, float(target.get("acc_l", 0.0)), step=0.1)
-with c_st4:
-    new_kills = st.number_input("撃破数 (Kills)", 0, 999, int(target.get("kills", 0)))
-with c_st5:
-    new_losses = st.number_input("損失数 (被撃墜)", 0, 999, int(target.get("losses", 0)))
+with c_st1: new_acc_s = st.number_input("近距離命中率 (%)", 0.0, 100.0, float(target.get("acc_s", 0.0)), step=0.1)
+with c_st2: new_acc_m = st.number_input("中距離命中率 (%)", 0.0, 100.0, float(target.get("acc_m", 0.0)), step=0.1)
+with c_st3: new_acc_l = st.number_input("遠距離命中率 (%)", 0.0, 100.0, float(target.get("acc_l", 0.0)), step=0.1)
+with c_st4: new_kills = st.number_input("撃破数 (Kills)", 0, 999, int(target.get("kills", 0)))
+with c_st5: new_losses = st.number_input("損失数 (被撃墜)", 0, 999, int(target.get("losses", 0)))
 
-# --- 保存ボタン ---
-if st.button("💾 この内容でパイロット情報を保存する", type="primary", use_container_width=True):
+# --- 保存処理 ---
+if st.button("💾 この内容でパイロット情報を一時保存する", type="primary", use_container_width=True):
     if new_name.strip() == "":
         st.error("パイロット名を入力してください！")
     else:
         pilots[new_name] = {
             "team": new_team,
             "name": new_name,
+            "ai": new_ai,  # 👈 AIタイプを保存！
             "stat_s": new_stat_s,
             "stat_m": new_stat_m,
             "stat_l": new_stat_l,
@@ -117,10 +112,32 @@ if st.button("💾 この内容でパイロット情報を保存する", type="p
             "skills": new_skills
         }
         save_json(PILOT_FILE, pilots)
-        st.success(f"パイロット『{new_name}』のデータを完全更新しました！")
-        st.rerun()
+        st.success(f"パイロット『{new_name}』のデータを更新しました！")
 
-# --- パイロット一覧表 ---
+# --- 持ち帰り・復元機能 ---
+st.divider()
+c_dl, c_up = st.columns(2)
+with c_dl:
+    json_pilots = json.dumps(pilots, ensure_ascii=False, indent=2)
+    st.download_button(
+        label="📥 編集したパイロットデータを持ち帰る (pilots.json)",
+        data=json_pilots,
+        file_name="pilots.json",
+        mime="application/json",
+        use_container_width=True
+    )
+with c_up:
+    up_pilot = st.file_uploader("📂 持ち帰ったパイロットデータを読み込む", type=["json"], label_visibility="collapsed")
+    if up_pilot is not None:
+        try:
+            loaded_p = json.load(up_pilot)
+            save_json(PILOT_FILE, loaded_p)
+            st.success("パイロットデータを完全に反映しました！")
+            st.rerun()
+        except Exception:
+            st.error("ファイルの読み込みに失敗しました")
+
+# --- パイロット一覧表（新並び順！） ---
 st.divider()
 st.markdown("#### 📋 登録済みパイロット・総合名鑑")
 
@@ -129,6 +146,7 @@ for k, p in pilots.items():
     pilot_table.append({
         "所属": p.get("team", "-"),
         "名前": p.get("name", k),
+        "AIタイプ": p.get("ai", "標準バランス型"),  # 👈 名前と近距離の間！
         "近距離": p.get("stat_s", 5),
         "中距離": p.get("stat_m", 5),
         "遠距離": p.get("stat_l", 5),
@@ -143,5 +161,5 @@ for k, p in pilots.items():
     })
 
 df_pilots = pd.DataFrame(pilot_table)
-st.caption("💡 見出しをクリックすると「遠距離適性順」や「撃破数ランキング」でソートできます！")
+st.caption("💡 見出しをクリックすると「AIタイプ別」や「撃破数ランキング」でソートできます！")
 st.dataframe(df_pilots, use_container_width=True, hide_index=True)
