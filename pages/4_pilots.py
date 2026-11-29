@@ -9,18 +9,19 @@ st.title("👨‍✈️ パイロット能力名鑑（ステータス＆戦績�
 PILOT_FILE = "pilots.json"
 TEAM_FILE = "teams.json"
 
+# 初期データ
 default_pilots = {
     "ナターシャ・ケレンスキー": {
         "team": "ウルフ竜騎兵団", "name": "ナターシャ・ケレンスキー", "ai": "遠距離支援型",
         "stat_s": 2, "stat_m": 1, "stat_l": 1, "tech": 1, "mentality": 1,
         "acc_s": 85.0, "acc_m": 88.5, "acc_l": 92.0,
-        "kills": 12, "losses": 0, "skills": "絶対零度 / 狙撃の極意"
+        "kills": 12, "losses": 0, "skills": "[Tier 1] 絶対零度 / 狙撃の極意 (+12pt)"
     },
     "モーガン・ケル": {
         "team": "ダヴィオン親衛隊", "name": "モーガン・ケル", "ai": "中距離射撃型",
         "stat_s": 1, "stat_m": 2, "stat_l": 3, "tech": 1, "mentality": 2,
         "acc_s": 88.0, "acc_m": 82.0, "acc_l": 74.0,
-        "kills": 9, "losses": 1, "skills": "ファントム・エコー / 幻影回避"
+        "kills": 9, "losses": 1, "skills": "[Tier 1] ファントム・エコー / 幻影回避 (+12pt)"
     }
 }
 
@@ -48,7 +49,7 @@ if selected_key == "✨【新規パイロットを登録】":
         "team": "(フリー / 無所属)", "name": "", "ai": "標準バランス型",
         "stat_s": 4, "stat_m": 4, "stat_l": 4, "tech": 4, "mentality": 4,
         "acc_s": 0.0, "acc_m": 0.0, "acc_l": 0.0,
-        "kills": 0, "losses": 0, "skills": "特になし"
+        "kills": 0, "losses": 0, "skills": "特になし (+0pt)"
     }
 else:
     target = pilots[selected_key]
@@ -57,28 +58,48 @@ st.divider()
 
 # --- 1. 基本プロフィール ---
 st.markdown("#### 📋 基本プロフィール")
-col_b1, col_b2, col_b3, col_b4 = st.columns([1.5, 2, 1.8, 2])
+col_b1, col_b2 = st.columns([1.5, 2])
 with col_b1:
     curr_team = target.get("team", "(フリー / 無所属)")
     team_idx = team_list.index(curr_team) if curr_team in team_list else 0
     new_team = st.selectbox("所属チーム", team_list, index=team_idx)
 with col_b2:
     new_name = st.text_input("パイロット名", value=target.get("name", ""))
+
+col_b3, col_b4 = st.columns([1.5, 2])
 with col_b3:
     ai_options = ["近接突撃型", "中距離射撃型", "遠距離支援型", "標準バランス型", "ヒット＆アウェイ型", "狙撃特化型"]
     curr_ai = target.get("ai", "標準バランス型")
     new_ai = st.selectbox("🧠 AIタイプ (行動方針)", ai_options, index=ai_options.index(curr_ai) if curr_ai in ai_options else 3)
 with col_b4:
-    new_skills = st.text_input("スキル / 特殊能力", value=target.get("skills", "特になし"))
+    # 🚀 ここが神進化！Tier付きスキルリストから選べる！
+    skill_preset = [
+        "特になし (+0pt)",
+        "[Tier 1] 絶対零度 / 狙撃の極意 (+12pt)",
+        "[Tier 1] ファントム・エコー / 幻影回避 (+12pt)",
+        "[Tier 1] デス・ストライク / 一撃必殺 (+12pt)",
+        "[Tier 2] 精密射撃 / シャープシューター (+8pt)",
+        "[Tier 2] 超人的機動 / マスタータクティシャン (+8pt)",
+        "[Tier 2] 熱線制御 / ヒートマスター (+8pt)",
+        "[Tier 3] 幸運児 / ラッキー (+4pt)",
+        "[Tier 3] 鉄の意志 / アイアンウィル (+4pt)",
+        "[Tier 3] 早撃ち / クイックドロー (+4pt)",
+        "[Tier 4] タフネス / 強靭 (+2pt)",
+        "[Tier 4] 警戒心 / アラート (+2pt)",
+        "[Tier 4] 格闘心得 / メリーブローラー (+2pt)"
+    ]
+    curr_s = target.get("skills", "特になし (+0pt)")
+    s_idx = skill_preset.index(curr_s) if curr_s in skill_preset else 0
+    new_skills = st.selectbox("🎯 特殊スキル (Tier別加点つき！)", skill_preset, index=s_idx)
 
-# --- 2. パイロット能力値 (1が最強〜6が最低！) ---
-st.markdown("#### 🧠 パイロット能力値（※1が伝説級・4が標準・6が訓練生）")
+# --- 2. パイロット能力値 (1が最強〜6が最低) ---
+st.markdown("#### 🧠 パイロット能力値（※1が最強・4が標準・6が最低）")
 c_s1, c_s2, c_s3, c_s4, c_s5 = st.columns(5)
-with c_s1: new_stat_s = st.slider("近距離適性", 1, 6, min(6, target.get("stat_s", 4)), help="1が最強、6が最低")
-with c_s2: new_stat_m = st.slider("中距離適性", 1, 6, min(6, target.get("stat_m", 4)), help="1が最強、6が最低")
-with c_s3: new_stat_l = st.slider("遠距離適性", 1, 6, min(6, target.get("stat_l", 4)), help="1が最強、6が最低")
-with c_s4: new_tech = st.slider("テクニック", 1, 6, min(6, target.get("tech", 4)), help="1が最強、6が最低")
-with c_s5: new_mentality = st.slider("メンタリティ", 1, 6, min(6, target.get("mentality", 4)), help="1が最強、6が最低")
+with c_s1: new_stat_s = st.slider("近距離適性", 1, 6, min(6, target.get("stat_s", 4)))
+with c_s2: new_stat_m = st.slider("中距離適性", 1, 6, min(6, target.get("stat_m", 4)))
+with c_s3: new_stat_l = st.slider("遠距離適性", 1, 6, min(6, target.get("stat_l", 4)))
+with c_s4: new_tech = st.slider("テクニック", 1, 6, min(6, target.get("tech", 4)))
+with c_s5: new_mentality = st.slider("メンタリティ", 1, 6, min(6, target.get("mentality", 4)))
 
 # --- 3. 個人戦績・スタッツ ---
 st.markdown("#### 📊 個人戦績・命中率データ")
