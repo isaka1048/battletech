@@ -11,8 +11,27 @@ teams = get_teams()
 team_keys = list(teams.keys())
 
 # ==========================================
-# 🧠 あなた考案の「神・総合値（OVR）計算式」！
+# 🧠 スキルTier加点付き・神総合値（OVR）計算式！
 # ==========================================
+def get_skill_tier_bonus(skill_text):
+    """スキルの文字列からTierを判定してボーナス点を返す"""
+    if not skill_text or skill_text == "特になし":
+        return 0, "なし"
+    
+    text = str(skill_text)
+    # Tier 1 判定 (+12点)
+    if any(k in text for k in ["Tier 1", "T1", "狙撃の極意", "絶対零度", "ファントム", "幻影回避", "一撃必殺"]):
+        return 12, "Tier 1 (+12)"
+    # Tier 2 判定 (+8点)
+    elif any(k in text for k in ["Tier 2", "T2", "精密射撃", "超人的機動", "熱線制御", "エース"]):
+        return 8, "Tier 2 (+8)"
+    # Tier 3 判定 (+4点)
+    elif any(k in text for k in ["Tier 3", "T3", "幸運児", "Lucky", "鉄の意志", "早撃ち"]):
+        return 4, "Tier 3 (+4)"
+    # Tier 4 判定 (+2点)
+    else:
+        return 2, "Tier 4 (+2)"
+
 def calculate_pilot_ovr(p):
     s_mods = {1: 12, 2: 8, 3: 4, 4: 0, 5: -3, 6: -6}
     m_mods = {1: 18, 2: 12, 3: 6, 4: 0, 5: -5, 6: -10}
@@ -27,8 +46,13 @@ def calculate_pilot_ovr(p):
     raw_men = min(6, max(1, p.get("mentality", 4)))
     
     base_score = 50
-    ovr = base_score + s_mods[raw_s] + m_mods[raw_m] + l_mods[raw_l] + tec_mods[raw_tec] + men_mods[raw_men]
-    return ovr
+    stat_score = base_score + s_mods[raw_s] + m_mods[raw_m] + l_mods[raw_l] + tec_mods[raw_tec] + men_mods[raw_men]
+    
+    # 🚀 スキルのTierボーナスを加算！
+    skill_bonus, _ = get_skill_tier_bonus(p.get("skills", ""))
+    
+    total_ovr = stat_score + skill_bonus
+    return total_ovr, skill_bonus
 
 # ==========================================
 # 1. 最上部：チーム選択 (◀ チーム名 ▶)
@@ -60,7 +84,6 @@ with col_mode:
 
 col_left, col_right = st.columns([2.2, 1.0])
 
-# --- 五角形レーダーチャート関数 ---
 def render_pentagon_radar(scores, labels, color="#4CAF50"):
     cx, cy, r = 105, 105, 75
     angles = [-math.pi / 2 + (2 * math.pi * i / 5) for i in range(5)]
@@ -88,7 +111,7 @@ def render_pentagon_radar(scores, labels, color="#4CAF50"):
     '''
 
 # =========================================================================
-# 【モードA】👨‍✈️ パイロット画面（総合値バッジ新設！）
+# 【モードA】👨‍✈️ パイロット画面
 # =========================================================================
 if view_mode == "👨‍✈️ パイロット":
     team_pilots = [k for k, p in pilots.items() if p.get("team") == curr_team_name]
@@ -101,10 +124,14 @@ if view_mode == "👨‍✈️ パイロット":
 
     with col_left:
         p = pilots[selected_p_name]
-        st.markdown(f"### 🎖️ **{p.get('name', selected_p_name)}**  *(コールサイン: {p.get('callsign', '-')})*")
-        st.caption(f"所属: {p.get('team', '-')} ｜ 🧠 AIタイプ: **{p.get('ai', '標準バランス型')}** ｜ 特殊スキル: **{p.get('skills', 'なし')}**")
+        
+        # スキルとTierボーナスを計算
+        ovr_score, s_bonus = calculate_pilot_ovr(p)
+        _, tier_badge_name = get_skill_tier_bonus(p.get("skills", ""))
 
-        # 🚀 中段を3分割：［顔画像 (1)］ ［総合値 OVR (0.9)］ ［レーダーチャート (1.3)］
+        st.markdown(f"### 🎖️ **{p.get('name', selected_p_name)}**  *(コールサイン: {p.get('callsign', '-')})*")
+        st.caption(f"所属: {p.get('team', '-')} ｜ 🧠 AI: **{p.get('ai', '標準バランス型')}** ｜ 特殊スキル: **{p.get('skills', 'なし')}** `[{tier_badge_name}]`")
+
         c_img, c_ovr, c_graph = st.columns([1, 0.9, 1.3])
         
         with c_img:
@@ -124,20 +151,17 @@ if view_mode == "👨‍✈️ パイロット":
             )
 
         with c_ovr:
-            # 🚀 ウイイレ風・総合値 (OVR) の計算とカラーリング！
-            ovr_score = calculate_pilot_ovr(p)
-            
             if ovr_score >= 85:
-                ovr_color = "#FF1744"  # 赤（エース）
+                ovr_color = "#FF1744"
                 rank_label = "RANK S (ACE)"
             elif ovr_score >= 75:
-                ovr_color = "#FF9100"  # オレンジ（主力）
+                ovr_color = "#FF9100"
                 rank_label = "RANK A (MAIN)"
             elif ovr_score >= 65:
-                ovr_color = "#00E676"  # 緑（中堅）
+                ovr_color = "#00E676"
                 rank_label = "RANK B (REGULAR)"
             else:
-                ovr_color = "#90A4AE"  # グレー（一般兵）
+                ovr_color = "#90A4AE"
                 rank_label = "RANK C (ROOKIE)"
 
             st.markdown(
@@ -147,12 +171,13 @@ if view_mode == "👨‍✈️ パイロット":
                     display: flex; flex-direction: column; justify-content: center; align-items: center;
                     background: rgba(0,0,0,0.15); box-shadow: 0 0 10px {ovr_color}33; text-align: center;
                 ">
-                    <span style="font-size: 11px; letter-spacing: 1px; color: gray; font-weight: bold;">OVERALL RATING</span>
-                    <span style="font-size: 56px; font-weight: 900; color: {ovr_color}; line-height: 1.1;">{ovr_score}</span>
+                    <span style="font-size: 10px; letter-spacing: 1px; color: gray; font-weight: bold;">OVERALL RATING</span>
+                    <span style="font-size: 54px; font-weight: 900; color: {ovr_color}; line-height: 1.1;">{ovr_score}</span>
                     <span style="
                         background: {ovr_color}; color: black; font-weight: bold; font-size: 11px;
-                        padding: 3px 10px; border-radius: 20px; margin-top: 6px;
+                        padding: 3px 10px; border-radius: 20px; margin-top: 5px;
                     ">{rank_label}</span>
+                    <span style="font-size: 10px; color: gray; margin-top: 4px;">(スキル加点: +{s_bonus}pt)</span>
                 </div>
                 """,
                 unsafe_allow_html=True
