@@ -12,13 +12,13 @@ TEAM_FILE = "teams.json"
 default_pilots = {
     "ナターシャ・ケレンスキー": {
         "team": "ウルフ竜騎兵団", "name": "ナターシャ・ケレンスキー", "ai": "遠距離支援型",
-        "stat_s": 8, "stat_m": 9, "stat_l": 10, "tech": 9, "mentality": 10,
+        "stat_s": 2, "stat_m": 1, "stat_l": 1, "tech": 1, "mentality": 1,
         "acc_s": 85.0, "acc_m": 88.5, "acc_l": 92.0,
         "kills": 12, "losses": 0, "skills": "絶対零度 / 狙撃の極意"
     },
     "モーガン・ケル": {
         "team": "ダヴィオン親衛隊", "name": "モーガン・ケル", "ai": "中距離射撃型",
-        "stat_s": 9, "stat_m": 8, "stat_l": 7, "tech": 10, "mentality": 9,
+        "stat_s": 1, "stat_m": 2, "stat_l": 3, "tech": 1, "mentality": 2,
         "acc_s": 88.0, "acc_m": 82.0, "acc_l": 74.0,
         "kills": 9, "losses": 1, "skills": "ファントム・エコー / 幻影回避"
     }
@@ -39,14 +39,14 @@ pilots = load_json(PILOT_FILE, default_pilots)
 teams = load_json(TEAM_FILE, {})
 team_list = ["(フリー / 無所属)"] + list(teams.keys())
 
-# パイロット選択（🚀 一番上に配置！）
+# パイロット選択
 pilot_keys = list(pilots.keys())
 selected_key = st.selectbox("編集するパイロットを選択:", ["✨【新規パイロットを登録】"] + pilot_keys)
 
 if selected_key == "✨【新規パイロットを登録】":
     target = {
         "team": "(フリー / 無所属)", "name": "", "ai": "標準バランス型",
-        "stat_s": 5, "stat_m": 5, "stat_l": 5, "tech": 5, "mentality": 5,
+        "stat_s": 4, "stat_m": 4, "stat_l": 4, "tech": 4, "mentality": 4,
         "acc_s": 0.0, "acc_m": 0.0, "acc_l": 0.0,
         "kills": 0, "losses": 0, "skills": "特になし"
     }
@@ -71,14 +71,14 @@ with col_b3:
 with col_b4:
     new_skills = st.text_input("スキル / 特殊能力", value=target.get("skills", "特になし"))
 
-# --- 2. パイロット潜在能力 (1〜10) ---
-st.markdown("#### 🧠 パイロット潜在能力（1〜10）")
+# --- 2. パイロット能力値 (1が最強〜6が最低！) ---
+st.markdown("#### 🧠 パイロット能力値（※1が伝説級・4が標準・6が訓練生）")
 c_s1, c_s2, c_s3, c_s4, c_s5 = st.columns(5)
-with c_s1: new_stat_s = st.slider("近距離適性", 1, 10, target.get("stat_s", 5))
-with c_s2: new_stat_m = st.slider("中距離適性", 1, 10, target.get("stat_m", 5))
-with c_s3: new_stat_l = st.slider("遠距離適性", 1, 10, target.get("stat_l", 5))
-with c_s4: new_tech = st.slider("テクニック", 1, 10, target.get("tech", 5))
-with c_s5: new_mentality = st.slider("メンタリティ", 1, 10, target.get("mentality", 5))
+with c_s1: new_stat_s = st.slider("近距離適性", 1, 6, min(6, target.get("stat_s", 4)), help="1が最強、6が最低")
+with c_s2: new_stat_m = st.slider("中距離適性", 1, 6, min(6, target.get("stat_m", 4)), help="1が最強、6が最低")
+with c_s3: new_stat_l = st.slider("遠距離適性", 1, 6, min(6, target.get("stat_l", 4)), help="1が最強、6が最低")
+with c_s4: new_tech = st.slider("テクニック", 1, 6, min(6, target.get("tech", 4)), help="1が最強、6が最低")
+with c_s5: new_mentality = st.slider("メンタリティ", 1, 6, min(6, target.get("mentality", 4)), help="1が最強、6が最低")
 
 # --- 3. 個人戦績・スタッツ ---
 st.markdown("#### 📊 個人戦績・命中率データ")
@@ -139,18 +139,17 @@ with c_up:
 # --- パイロット一覧表 ---
 st.divider()
 st.markdown("#### 📋 登録済みパイロット・総合名鑑")
-
 pilot_table = []
 for k, p in pilots.items():
     pilot_table.append({
         "所属": p.get("team", "-"),
         "名前": p.get("name", k),
         "AIタイプ": p.get("ai", "標準バランス型"),
-        "近距離": p.get("stat_s", 5),
-        "中距離": p.get("stat_m", 5),
-        "遠距離": p.get("stat_l", 5),
-        "テクニック": p.get("tech", 5),
-        "メンタリティ": p.get("mentality", 5),
+        "近距離": p.get("stat_s", 4),
+        "中距離": p.get("stat_m", 4),
+        "遠距離": p.get("stat_l", 4),
+        "テクニック": p.get("tech", 4),
+        "メンタリティ": p.get("mentality", 4),
         "近命中率": f"{p.get('acc_s', 0.0)}%",
         "中命中率": f"{p.get('acc_m', 0.0)}%",
         "遠命中率": f"{p.get('acc_l', 0.0)}%",
