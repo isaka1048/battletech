@@ -11,6 +11,26 @@ teams = get_teams()
 team_keys = list(teams.keys())
 
 # ==========================================
+# 🧠 あなた考案の「神・総合値（OVR）計算式」！
+# ==========================================
+def calculate_pilot_ovr(p):
+    s_mods = {1: 12, 2: 8, 3: 4, 4: 0, 5: -3, 6: -6}
+    m_mods = {1: 18, 2: 12, 3: 6, 4: 0, 5: -5, 6: -10}
+    l_mods = {1: 9, 2: 6, 3: 3, 4: 0, 5: -3, 6: -6}
+    men_mods = {1: 7, 2: 5, 3: 3, 4: 0, 5: -4, 6: -6}
+    tec_mods = {1: 7, 2: 5, 3: 3, 4: 0, 5: -4, 6: -6}
+    
+    raw_s = min(6, max(1, p.get("stat_s", 4)))
+    raw_m = min(6, max(1, p.get("stat_m", 4)))
+    raw_l = min(6, max(1, p.get("stat_l", 4)))
+    raw_tec = min(6, max(1, p.get("tech", 4)))
+    raw_men = min(6, max(1, p.get("mentality", 4)))
+    
+    base_score = 50
+    ovr = base_score + s_mods[raw_s] + m_mods[raw_m] + l_mods[raw_l] + tec_mods[raw_tec] + men_mods[raw_men]
+    return ovr
+
+# ==========================================
 # 1. 最上部：チーム選択 (◀ チーム名 ▶)
 # ==========================================
 if "db_t_idx" not in st.session_state:
@@ -40,88 +60,105 @@ with col_mode:
 
 col_left, col_right = st.columns([2.2, 1.0])
 
-# --- 五角形レーダーチャートを描く関数（SVG描画・追加ライブラリ不要！） ---
+# --- 五角形レーダーチャート関数 ---
 def render_pentagon_radar(scores, labels, color="#4CAF50"):
-    """
-    scores: 5つのスコア（0.0 〜 1.0 に正規化された値）
-    labels: 5つの項目名
-    """
-    cx, cy, r = 110, 110, 80
+    cx, cy, r = 105, 105, 75
     angles = [-math.pi / 2 + (2 * math.pi * i / 5) for i in range(5)]
-    
-    # 背景の五角形（グリッド線）
     bg_polygons = ""
     for level in [0.2, 0.4, 0.6, 0.8, 1.0]:
         pts = [f"{cx + r * level * math.cos(a):.1f},{cy + r * level * math.sin(a):.1f}" for a in angles]
         bg_polygons += f'<polygon points="{" ".join(pts)}" fill="none" stroke="rgba(128,128,128,0.25)" stroke-width="1"/>'
         
-    # 軸の線
     axes = "".join([f'<line x1="{cx}" y1="{cy}" x2="{cx + r * math.cos(a):.1f}" y2="{cy + r * math.sin(a):.1f}" stroke="rgba(128,128,128,0.3)" stroke-width="1"/>' for a in angles])
-    
-    # データの五角形
     data_pts = [f"{cx + r * max(0.1, min(1.0, s)) * math.cos(a):.1f},{cy + r * max(0.1, min(1.0, s)) * math.sin(a):.1f}" for s, a in zip(scores, angles)]
     data_polygon = f'<polygon points="{" ".join(data_pts)}" fill="{color}" fill-opacity="0.35" stroke="{color}" stroke-width="2.5"/>'
     
-    # ラベル文字
     label_svg = ""
     for a, lbl in zip(angles, labels):
         lx = cx + (r + 18) * math.cos(a)
         ly = cy + (r + 18) * math.sin(a)
         label_svg += f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="11" fill="currentColor" text-anchor="middle" dominant-baseline="central" font-weight="bold">{lbl}</text>'
         
-    svg_code = f'''
+    return f'''
     <div style="display:flex; justify-content:center; align-items:center;">
-        <svg width="230" height="230" viewBox="0 0 220 220">
-            {bg_polygons}
-            {axes}
-            {data_polygon}
-            {label_svg}
+        <svg width="220" height="220" viewBox="0 0 210 210">
+            {bg_polygons}{axes}{data_polygon}{label_svg}
         </svg>
     </div>
     '''
-    return svg_code
-
 
 # =========================================================================
-# 【モードA】👨‍✈️ パイロット画面（反転レーダーチャート搭載！）
+# 【モードA】👨‍✈️ パイロット画面（総合値バッジ新設！）
 # =========================================================================
 if view_mode == "👨‍✈️ パイロット":
     team_pilots = [k for k, p in pilots.items() if p.get("team") == curr_team_name]
     if not team_pilots:
         team_pilots = list(pilots.keys())
 
-    # 【右側：パイロット名一覧】
     with col_right:
         st.markdown("#### 📋 所属パイロット一覧")
         selected_p_name = st.radio("パイロット選択", team_pilots, index=0, label_visibility="collapsed")
 
-    # 【左側：詳細表示エリア】
     with col_left:
         p = pilots[selected_p_name]
         st.markdown(f"### 🎖️ **{p.get('name', selected_p_name)}**  *(コールサイン: {p.get('callsign', '-')})*")
         st.caption(f"所属: {p.get('team', '-')} ｜ 🧠 AIタイプ: **{p.get('ai', '標準バランス型')}** ｜ 特殊スキル: **{p.get('skills', 'なし')}**")
 
-        c_img, c_graph = st.columns([1, 1.3])
+        # 🚀 中段を3分割：［顔画像 (1)］ ［総合値 OVR (0.9)］ ［レーダーチャート (1.3)］
+        c_img, c_ovr, c_graph = st.columns([1, 0.9, 1.3])
         
         with c_img:
             st.markdown(
                 f"""
                 <div style="
-                    border: 2px dashed #4CAF50; border-radius: 12px; height: 230px;
+                    border: 2px dashed #4CAF50; border-radius: 12px; height: 220px;
                     display: flex; flex-direction: column; justify-content: center; align-items: center;
                     background: rgba(76, 175, 80, 0.05); text-align: center;
                 ">
                     <span style="font-size: 55px;">👨‍✈️</span>
-                    <b style="font-size: 16px; margin-top: 5px;">{p.get('name', selected_p_name)}</b>
-                    <span style="font-size: 11px; color: gray;">[ 選手顔画像エリア ]</span>
+                    <b style="font-size: 15px; margin-top: 5px;">{p.get('name', selected_p_name)}</b>
+                    <span style="font-size: 11px; color: gray;">[ 顔画像エリア ]</span>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+        with c_ovr:
+            # 🚀 ウイイレ風・総合値 (OVR) の計算とカラーリング！
+            ovr_score = calculate_pilot_ovr(p)
+            
+            if ovr_score >= 85:
+                ovr_color = "#FF1744"  # 赤（エース）
+                rank_label = "RANK S (ACE)"
+            elif ovr_score >= 75:
+                ovr_color = "#FF9100"  # オレンジ（主力）
+                rank_label = "RANK A (MAIN)"
+            elif ovr_score >= 65:
+                ovr_color = "#00E676"  # 緑（中堅）
+                rank_label = "RANK B (REGULAR)"
+            else:
+                ovr_color = "#90A4AE"  # グレー（一般兵）
+                rank_label = "RANK C (ROOKIE)"
+
+            st.markdown(
+                f"""
+                <div style="
+                    border: 2px solid {ovr_color}; border-radius: 12px; height: 220px;
+                    display: flex; flex-direction: column; justify-content: center; align-items: center;
+                    background: rgba(0,0,0,0.15); box-shadow: 0 0 10px {ovr_color}33; text-align: center;
+                ">
+                    <span style="font-size: 11px; letter-spacing: 1px; color: gray; font-weight: bold;">OVERALL RATING</span>
+                    <span style="font-size: 56px; font-weight: 900; color: {ovr_color}; line-height: 1.1;">{ovr_score}</span>
+                    <span style="
+                        background: {ovr_color}; color: black; font-weight: bold; font-size: 11px;
+                        padding: 3px 10px; border-radius: 20px; margin-top: 6px;
+                    ">{rank_label}</span>
                 </div>
                 """,
                 unsafe_allow_html=True
             )
 
         with c_graph:
-            # 🚀 ここが神技！「1(最強) 〜 6(最低)」を反転させて五角形レーダーに変換！
-            # 計算式: (7 - 値) / 6.0 ➡️ 1のときは 6/6 で MAX(1.0)、6のときは 1/6 で MIN(0.16)！
             raw_s = min(6, p.get("stat_s", 4))
             raw_m = min(6, p.get("stat_m", 4))
             raw_l = min(6, p.get("stat_l", 4))
@@ -135,13 +172,12 @@ if view_mode == "👨‍✈️ パイロット":
                 (7 - raw_tec) / 6.0,
                 (7 - raw_men) / 6.0
             ]
-            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0;'>📈 操縦潜在能力レーダー (外側ほど強い！)</p>", unsafe_allow_html=True)
-            st.markdown(render_pentagon_radar(p_scores, ["近距離", "中距離", "遠距離", "技術", "精神"], color="#00E676"), unsafe_allow_html=True)
+            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 13px;'>📈 操縦潜在能力レーダー</p>", unsafe_allow_html=True)
+            st.markdown(render_pentagon_radar(p_scores, ["近距離", "中距離", "遠距離", "技術", "精神"], color=ovr_color), unsafe_allow_html=True)
 
         st.write("")
         st.markdown("#### 📊 パイロット各種ステータス (※1が最強)")
         
-        # 能力バー（ここもバーの長さを反転！数値はそのまま 1〜6 を表示！）
         cs1, cs2 = st.columns(2)
         with cs1:
             st.write(f"🎯 **近距離適性**: **{raw_s}** (1最強-6最低)")
@@ -186,7 +222,7 @@ else:
             st.markdown(
                 f"""
                 <div style="
-                    border: 2px dashed #2196F3; border-radius: 12px; height: 230px;
+                    border: 2px dashed #2196F3; border-radius: 12px; height: 220px;
                     display: flex; flex-direction: column; justify-content: center; align-items: center;
                     background: rgba(33, 150, 243, 0.05); text-align: center;
                 ">
@@ -199,7 +235,6 @@ else:
             )
 
         with c_m_graph:
-            # メック用レーダーチャート（近火力、中火力、遠火力、装甲、排熱HS）
             m_scores = [
                 m.get("dmg_s", 2) / 6.0,
                 m.get("dmg_m", 2) / 6.0,
@@ -207,7 +242,7 @@ else:
                 m.get("armor", 5) / 10.0,
                 m.get("hs", 2) / 6.0
             ]
-            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0;'>📈 マシンスペック・レーダー</p>", unsafe_allow_html=True)
+            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 13px;'>📈 マシンスペック・レーダー</p>", unsafe_allow_html=True)
             st.markdown(render_pentagon_radar(m_scores, ["近火力", "中火力", "遠火力", "装甲", "排熱"], color="#00B0FF"), unsafe_allow_html=True)
 
         st.write("")
