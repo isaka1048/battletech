@@ -74,26 +74,20 @@ with col_mode:
 
 col_left, col_right = st.columns([2.2, 1.0])
 
-# --- 多角形レーダーチャート汎用関数（五角形でも八角形でも描ける！） ---
 def render_polygon_radar(scores, labels, color="#4CAF50"):
     n = len(scores)
     cx, cy, r = 120, 120, 80
     angles = [-math.pi / 2 + (2 * math.pi * i / n) for i in range(n)]
     
-    # 背景グリッド線
     bg_polygons = ""
     for level in [0.25, 0.5, 0.75, 1.0]:
         pts = [f"{cx + r * level * math.cos(a):.1f},{cy + r * level * math.sin(a):.1f}" for a in angles]
         bg_polygons += f'<polygon points="{" ".join(pts)}" fill="none" stroke="rgba(128,128,128,0.25)" stroke-width="1"/>'
         
-    # 軸の線
     axes = "".join([f'<line x1="{cx}" y1="{cy}" x2="{cx + r * math.cos(a):.1f}" y2="{cy + r * math.sin(a):.1f}" stroke="rgba(128,128,128,0.3)" stroke-width="1"/>' for a in angles])
-    
-    # データ多角形
     data_pts = [f"{cx + r * max(0.08, min(1.0, s)) * math.cos(a):.1f},{cy + r * max(0.08, min(1.0, s)) * math.sin(a):.1f}" for s, a in zip(scores, angles)]
     data_polygon = f'<polygon points="{" ".join(data_pts)}" fill="{color}" fill-opacity="0.35" stroke="{color}" stroke-width="2.5"/>'
     
-    # 項目名ラベル
     label_svg = ""
     for a, lbl in zip(angles, labels):
         lx = cx + (r + 19) * math.cos(a)
@@ -109,7 +103,7 @@ def render_polygon_radar(scores, labels, color="#4CAF50"):
     '''
 
 # =========================================================================
-# 【モードA】👨‍✈️ パイロット画面（五角形レーダー）
+# 【モードA】👨‍✈️ パイロット画面
 # =========================================================================
 if view_mode == "👨‍✈️ パイロット":
     team_pilots = [k for k, p in pilots.items() if p.get("team") == curr_team_name]
@@ -220,7 +214,7 @@ if view_mode == "👨‍✈️ パイロット":
             r4.metric("遠命中率", f"{p.get('acc_l', 0.0)}%")
 
 # =========================================================================
-# 【モードB】🤖 メック画面（🚀 あなた考案の八角形オクタゴン・レーダー！）
+# 【モードB】🤖 メック画面（🚀 最低40%保証！たくましいドッシリ八角形！）
 # =========================================================================
 else:
     curr_t_data = teams.get(curr_team_name, {})
@@ -255,29 +249,27 @@ else:
             )
 
         with c_m_graph:
-            # 🚀 あなたの神基準値による「八角形（8項目）の正規化スコア」！
-            # 1. 移動力: MAX 13"
-            # 2. 回避力: MAX 4
-            # 3. 近火: MAX 9
-            # 4. 中火: MAX 9
-            # 5. 遠火: MAX 9
-            # 6. 装甲: MAX 12
-            # 7. 内部: MAX 10
-            # 8. 排熱: MAX 4
+            # 🚀 あなたの神アイデア「最低40%保証 ＋ 能力で残り60%が伸びる」新スケーリング！！
+            def scale_stat(val, max_val):
+                if val <= 0:
+                    return 0.15  # ゼロでも少しだけ芯を残す
+                # 40% (0.4) をベースにして、能力比率に応じて 0.6 を加算！
+                ratio = min(1.0, val / float(max_val))
+                return 0.40 + (0.60 * ratio)
+
             m_scores = [
-                min(1.0, m.get("mv", 8) / 13.0),
-                min(1.0, m.get("tmm", 1) / 4.0),
-                min(1.0, m.get("dmg_s", 2) / 9.0),
-                min(1.0, m.get("dmg_m", 2) / 9.0),
-                min(1.0, m.get("dmg_l", 1) / 9.0),
-                min(1.0, m.get("armor", 5) / 12.0),
-                min(1.0, m.get("structure", 5) / 10.0),
-                min(1.0, m.get("hs", 2) / 4.0)
+                scale_stat(m.get("mv", 8), 13),        # 移動
+                scale_stat(m.get("tmm", 1), 4),         # 回避
+                scale_stat(m.get("dmg_s", 2), 9),       # 近火力
+                scale_stat(m.get("dmg_m", 2), 9),       # 中火力
+                scale_stat(m.get("dmg_l", 1), 9),       # 遠火力
+                scale_stat(m.get("armor", 5), 12),      # 装甲
+                scale_stat(m.get("structure", 5), 10),  # 内部
+                scale_stat(m.get("hs", 2), 4)           # 排熱
             ]
             m_labels = ["移動", "回避", "近火力", "中火力", "遠火力", "装甲", "内部", "排熱"]
             
-            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 12px;'>📈 マシンスペック・オクタゴン (各MAX比率)</p>", unsafe_allow_html=True)
-            # サイバーブルーの八角形レーダー！
+            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 12px;'>📈 マシンスペック・オクタゴン (実戦スケール)</p>", unsafe_allow_html=True)
             st.markdown(render_polygon_radar(m_scores, m_labels, color="#00E5FF"), unsafe_allow_html=True)
 
         st.write("")
