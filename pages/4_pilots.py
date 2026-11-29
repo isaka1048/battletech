@@ -39,11 +39,11 @@ pilots = load_json(PILOT_FILE, default_pilots)
 teams = load_json(TEAM_FILE, {})
 team_list = ["(フリー / 無所属)"] + list(teams.keys())
 
-# パイロット選択
+# パイロット選択（🚀 一番上に配置！）
 pilot_keys = list(pilots.keys())
-selected_key = st.selectbox("編集するパイロットを選択:", pilot_keys + ["【新規パイロットを登録】"])
+selected_key = st.selectbox("編集するパイロットを選択:", ["✨【新規パイロットを登録】"] + pilot_keys)
 
-if selected_key == "【新規パイロットを登録】":
+if selected_key == "✨【新規パイロットを登録】":
     target = {
         "team": "(フリー / 無所属)", "name": "", "ai": "標準バランス型",
         "stat_s": 5, "stat_m": 5, "stat_l": 5, "tech": 5, "mentality": 5,
@@ -65,7 +65,6 @@ with col_b1:
 with col_b2:
     new_name = st.text_input("パイロット名", value=target.get("name", ""))
 with col_b3:
-    # 🚀 名前と近距離の間に「AIタイプ」を新設！
     ai_options = ["近接突撃型", "中距離射撃型", "遠距離支援型", "標準バランス型", "ヒット＆アウェイ型", "狙撃特化型"]
     curr_ai = target.get("ai", "標準バランス型")
     new_ai = st.selectbox("🧠 AIタイプ (行動方針)", ai_options, index=ai_options.index(curr_ai) if curr_ai in ai_options else 3)
@@ -98,7 +97,7 @@ if st.button("💾 この内容でパイロット情報を一時保存する", t
         pilots[new_name] = {
             "team": new_team,
             "name": new_name,
-            "ai": new_ai,  # 👈 AIタイプを保存！
+            "ai": new_ai,
             "stat_s": new_stat_s,
             "stat_m": new_stat_m,
             "stat_l": new_stat_l,
@@ -137,7 +136,7 @@ with c_up:
         except Exception:
             st.error("ファイルの読み込みに失敗しました")
 
-# --- パイロット一覧表（新並び順！） ---
+# --- パイロット一覧表 ---
 st.divider()
 st.markdown("#### 📋 登録済みパイロット・総合名鑑")
 
@@ -146,7 +145,7 @@ for k, p in pilots.items():
     pilot_table.append({
         "所属": p.get("team", "-"),
         "名前": p.get("name", k),
-        "AIタイプ": p.get("ai", "標準バランス型"),  # 👈 名前と近距離の間！
+        "AIタイプ": p.get("ai", "標準バランス型"),
         "近距離": p.get("stat_s", 5),
         "中距離": p.get("stat_m", 5),
         "遠距離": p.get("stat_l", 5),
@@ -161,5 +160,4 @@ for k, p in pilots.items():
     })
 
 df_pilots = pd.DataFrame(pilot_table)
-st.caption("💡 見出しをクリックすると「AIタイプ別」や「撃破数ランキング」でソートできます！")
 st.dataframe(df_pilots, use_container_width=True, hide_index=True)
