@@ -11,24 +11,18 @@ teams = get_teams()
 team_keys = list(teams.keys())
 
 # ==========================================
-# 🧠 スキルTier加点付き・神総合値（OVR）計算式！
+# 🧠 スキルTier加点付き・パイロット総合値計算式
 # ==========================================
 def get_skill_tier_bonus(skill_text):
-    """スキルの文字列からTierを判定してボーナス点を返す"""
     if not skill_text or skill_text == "特になし":
         return 0, "なし"
-    
     text = str(skill_text)
-    # Tier 1 判定 (+12点)
     if any(k in text for k in ["Tier 1", "T1", "狙撃の極意", "絶対零度", "ファントム", "幻影回避", "一撃必殺"]):
         return 12, "Tier 1 (+12)"
-    # Tier 2 判定 (+8点)
     elif any(k in text for k in ["Tier 2", "T2", "精密射撃", "超人的機動", "熱線制御", "エース"]):
         return 8, "Tier 2 (+8)"
-    # Tier 3 判定 (+4点)
     elif any(k in text for k in ["Tier 3", "T3", "幸運児", "Lucky", "鉄の意志", "早撃ち"]):
         return 4, "Tier 3 (+4)"
-    # Tier 4 判定 (+2点)
     else:
         return 2, "Tier 4 (+2)"
 
@@ -47,12 +41,8 @@ def calculate_pilot_ovr(p):
     
     base_score = 50
     stat_score = base_score + s_mods[raw_s] + m_mods[raw_m] + l_mods[raw_l] + tec_mods[raw_tec] + men_mods[raw_men]
-    
-    # 🚀 スキルのTierボーナスを加算！
     skill_bonus, _ = get_skill_tier_bonus(p.get("skills", ""))
-    
-    total_ovr = stat_score + skill_bonus
-    return total_ovr, skill_bonus
+    return stat_score + skill_bonus, skill_bonus
 
 # ==========================================
 # 1. 最上部：チーム選択 (◀ チーム名 ▶)
@@ -84,34 +74,42 @@ with col_mode:
 
 col_left, col_right = st.columns([2.2, 1.0])
 
-def render_pentagon_radar(scores, labels, color="#4CAF50"):
-    cx, cy, r = 105, 105, 75
-    angles = [-math.pi / 2 + (2 * math.pi * i / 5) for i in range(5)]
+# --- 多角形レーダーチャート汎用関数（五角形でも八角形でも描ける！） ---
+def render_polygon_radar(scores, labels, color="#4CAF50"):
+    n = len(scores)
+    cx, cy, r = 120, 120, 80
+    angles = [-math.pi / 2 + (2 * math.pi * i / n) for i in range(n)]
+    
+    # 背景グリッド線
     bg_polygons = ""
-    for level in [0.2, 0.4, 0.6, 0.8, 1.0]:
+    for level in [0.25, 0.5, 0.75, 1.0]:
         pts = [f"{cx + r * level * math.cos(a):.1f},{cy + r * level * math.sin(a):.1f}" for a in angles]
         bg_polygons += f'<polygon points="{" ".join(pts)}" fill="none" stroke="rgba(128,128,128,0.25)" stroke-width="1"/>'
         
+    # 軸の線
     axes = "".join([f'<line x1="{cx}" y1="{cy}" x2="{cx + r * math.cos(a):.1f}" y2="{cy + r * math.sin(a):.1f}" stroke="rgba(128,128,128,0.3)" stroke-width="1"/>' for a in angles])
-    data_pts = [f"{cx + r * max(0.1, min(1.0, s)) * math.cos(a):.1f},{cy + r * max(0.1, min(1.0, s)) * math.sin(a):.1f}" for s, a in zip(scores, angles)]
+    
+    # データ多角形
+    data_pts = [f"{cx + r * max(0.08, min(1.0, s)) * math.cos(a):.1f},{cy + r * max(0.08, min(1.0, s)) * math.sin(a):.1f}" for s, a in zip(scores, angles)]
     data_polygon = f'<polygon points="{" ".join(data_pts)}" fill="{color}" fill-opacity="0.35" stroke="{color}" stroke-width="2.5"/>'
     
+    # 項目名ラベル
     label_svg = ""
     for a, lbl in zip(angles, labels):
-        lx = cx + (r + 18) * math.cos(a)
-        ly = cy + (r + 18) * math.sin(a)
-        label_svg += f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="11" fill="currentColor" text-anchor="middle" dominant-baseline="central" font-weight="bold">{lbl}</text>'
+        lx = cx + (r + 19) * math.cos(a)
+        ly = cy + (r + 19) * math.sin(a)
+        label_svg += f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="10.5" fill="currentColor" text-anchor="middle" dominant-baseline="central" font-weight="bold">{lbl}</text>'
         
     return f'''
     <div style="display:flex; justify-content:center; align-items:center;">
-        <svg width="220" height="220" viewBox="0 0 210 210">
+        <svg width="250" height="250" viewBox="0 0 240 240">
             {bg_polygons}{axes}{data_polygon}{label_svg}
         </svg>
     </div>
     '''
 
 # =========================================================================
-# 【モードA】👨‍✈️ パイロット画面
+# 【モードA】👨‍✈️ パイロット画面（五角形レーダー）
 # =========================================================================
 if view_mode == "👨‍✈️ パイロット":
     team_pilots = [k for k, p in pilots.items() if p.get("team") == curr_team_name]
@@ -124,21 +122,19 @@ if view_mode == "👨‍✈️ パイロット":
 
     with col_left:
         p = pilots[selected_p_name]
-        
-        # スキルとTierボーナスを計算
         ovr_score, s_bonus = calculate_pilot_ovr(p)
         _, tier_badge_name = get_skill_tier_bonus(p.get("skills", ""))
 
         st.markdown(f"### 🎖️ **{p.get('name', selected_p_name)}**  *(コールサイン: {p.get('callsign', '-')})*")
         st.caption(f"所属: {p.get('team', '-')} ｜ 🧠 AI: **{p.get('ai', '標準バランス型')}** ｜ 特殊スキル: **{p.get('skills', 'なし')}** `[{tier_badge_name}]`")
 
-        c_img, c_ovr, c_graph = st.columns([1, 0.9, 1.3])
+        c_img, c_ovr, c_graph = st.columns([1, 0.9, 1.4])
         
         with c_img:
             st.markdown(
                 f"""
                 <div style="
-                    border: 2px dashed #4CAF50; border-radius: 12px; height: 220px;
+                    border: 2px dashed #4CAF50; border-radius: 12px; height: 230px;
                     display: flex; flex-direction: column; justify-content: center; align-items: center;
                     background: rgba(76, 175, 80, 0.05); text-align: center;
                 ">
@@ -167,7 +163,7 @@ if view_mode == "👨‍✈️ パイロット":
             st.markdown(
                 f"""
                 <div style="
-                    border: 2px solid {ovr_color}; border-radius: 12px; height: 220px;
+                    border: 2px solid {ovr_color}; border-radius: 12px; height: 230px;
                     display: flex; flex-direction: column; justify-content: center; align-items: center;
                     background: rgba(0,0,0,0.15); box-shadow: 0 0 10px {ovr_color}33; text-align: center;
                 ">
@@ -197,12 +193,11 @@ if view_mode == "👨‍✈️ パイロット":
                 (7 - raw_tec) / 6.0,
                 (7 - raw_men) / 6.0
             ]
-            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 13px;'>📈 操縦潜在能力レーダー</p>", unsafe_allow_html=True)
-            st.markdown(render_pentagon_radar(p_scores, ["近距離", "中距離", "遠距離", "技術", "精神"], color=ovr_color), unsafe_allow_html=True)
+            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 12px;'>📈 操縦潜在能力レーダー (外側ほど強い！)</p>", unsafe_allow_html=True)
+            st.markdown(render_polygon_radar(p_scores, ["近距離", "中距離", "遠距離", "技術", "精神"], color=ovr_color), unsafe_allow_html=True)
 
         st.write("")
         st.markdown("#### 📊 パイロット各種ステータス (※1が最強)")
-        
         cs1, cs2 = st.columns(2)
         with cs1:
             st.write(f"🎯 **近距離適性**: **{raw_s}** (1最強-6最低)")
@@ -225,7 +220,7 @@ if view_mode == "👨‍✈️ パイロット":
             r4.metric("遠命中率", f"{p.get('acc_l', 0.0)}%")
 
 # =========================================================================
-# 【モードB】🤖 メック画面
+# 【モードB】🤖 メック画面（🚀 あなた考案の八角形オクタゴン・レーダー！）
 # =========================================================================
 else:
     curr_t_data = teams.get(curr_team_name, {})
@@ -242,14 +237,14 @@ else:
         st.markdown(f"### 🤖 **{selected_m_name}**  *(ロール: {m.get('role', 'Brawler')})*")
         st.caption(f"型式: {m.get('model', '-')} ｜ 戦力コスト: **{m.get('pv', 35)} pt** ｜ 重量: **{m.get('weight', 60)}t**")
 
-        c_m_img, c_m_graph = st.columns([1, 1.3])
+        c_m_img, c_m_graph = st.columns([1, 1.4])
         with c_m_img:
             st.markdown(
                 f"""
                 <div style="
-                    border: 2px dashed #2196F3; border-radius: 12px; height: 220px;
+                    border: 2px dashed #00B0FF; border-radius: 12px; height: 250px;
                     display: flex; flex-direction: column; justify-content: center; align-items: center;
-                    background: rgba(33, 150, 243, 0.05); text-align: center;
+                    background: rgba(0, 176, 255, 0.05); text-align: center;
                 ">
                     <span style="font-size: 55px;">🤖</span>
                     <b style="font-size: 16px; margin-top: 5px;">{selected_m_name}</b>
@@ -260,24 +255,39 @@ else:
             )
 
         with c_m_graph:
+            # 🚀 あなたの神基準値による「八角形（8項目）の正規化スコア」！
+            # 1. 移動力: MAX 13"
+            # 2. 回避力: MAX 4
+            # 3. 近火: MAX 9
+            # 4. 中火: MAX 9
+            # 5. 遠火: MAX 9
+            # 6. 装甲: MAX 12
+            # 7. 内部: MAX 10
+            # 8. 排熱: MAX 4
             m_scores = [
-                m.get("dmg_s", 2) / 6.0,
-                m.get("dmg_m", 2) / 6.0,
-                m.get("dmg_l", 1) / 6.0,
-                m.get("armor", 5) / 10.0,
-                m.get("hs", 2) / 6.0
+                min(1.0, m.get("mv", 8) / 13.0),
+                min(1.0, m.get("tmm", 1) / 4.0),
+                min(1.0, m.get("dmg_s", 2) / 9.0),
+                min(1.0, m.get("dmg_m", 2) / 9.0),
+                min(1.0, m.get("dmg_l", 1) / 9.0),
+                min(1.0, m.get("armor", 5) / 12.0),
+                min(1.0, m.get("structure", 5) / 10.0),
+                min(1.0, m.get("hs", 2) / 4.0)
             ]
-            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 13px;'>📈 マシンスペック・レーダー</p>", unsafe_allow_html=True)
-            st.markdown(render_pentagon_radar(m_scores, ["近火力", "中火力", "遠火力", "装甲", "排熱"], color="#00B0FF"), unsafe_allow_html=True)
+            m_labels = ["移動", "回避", "近火力", "中火力", "遠火力", "装甲", "内部", "排熱"]
+            
+            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 12px;'>📈 マシンスペック・オクタゴン (各MAX比率)</p>", unsafe_allow_html=True)
+            # サイバーブルーの八角形レーダー！
+            st.markdown(render_polygon_radar(m_scores, m_labels, color="#00E5FF"), unsafe_allow_html=True)
 
         st.write("")
-        st.markdown("#### 🛡️ 機体スペック・耐久データ")
+        st.markdown("#### 🛡️ 機体スペック・詳細データ")
         with st.container(border=True):
             s1, s2, s3, s4, s5 = st.columns(5)
             s1.metric("総耐久 (TA)", f"{m.get('armor', 5) + m.get('structure', 5)} pt")
-            s2.metric("装甲 (A)", m.get("armor", 5))
-            s3.metric("内部 (S)", m.get("structure", 5))
-            s4.metric("回避 (TMM)", f"+{m.get('tmm', 1)}")
+            s2.metric("装甲 (A)", f"{m.get('armor', 5)} / 12")
+            s3.metric("内部 (S)", f"{m.get('structure', 5)} / 10")
+            s4.metric("回避 (TMM)", f"+{m.get('tmm', 1)} / 4")
             jump_str = f"{m.get('jump', 0)}\"j" if m.get("jump", 0) > 0 else "-"
             s5.metric("ジャンプ", jump_str)
 
