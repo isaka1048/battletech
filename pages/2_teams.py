@@ -1,5 +1,7 @@
 import streamlit as st
 import pandas as pd
+import json
+import os
 from data_manager import get_mechs, get_teams, save_teams
 
 st.set_page_config(page_title="チーム編成", page_icon="🏆", layout="wide")
@@ -8,17 +10,20 @@ st.title("🏆 所属チーム管理・ロースター編成")
 mechs = get_mechs()
 teams = get_teams()
 team_keys = list(teams.keys())
+TEAM_FILE = "teams.json"
 
 if "team_idx" not in st.session_state:
     st.session_state.team_idx = 0
 if "is_new_team" not in st.session_state:
     st.session_state.is_new_team = False
 
-col_t1, col_t2 = st.columns([1, 1.8])
+col_t1, col_t2 = st.columns([1, 1.4])
 
 # 【左側：チーム切り替え・編集】
 with col_t1:
     st.markdown("#### 🚩 チーム選択・編集")
+    
+    # ◀ 前 ｜ 次 ▶ コントローラー
     c_prev, c_display, c_next = st.columns([1, 4, 1])
     with c_prev:
         if st.button("◀ 前", use_container_width=True):
@@ -57,8 +62,11 @@ with col_t1:
         default=[m for m in t_roster if m in mechs]
     )
     
-    if st.button("💾 このチーム内容を保存する", type="primary", use_container_width=True):
-        if t_name.strip() != "":
+    # 保存処理
+    if st.button("💾 このチーム内容を一時保存する", type="primary", use_container_width=True):
+        if t_name.strip() == "":
+            st.error("チーム名を入力してください！")
+        else:
             teams[t_name] = {
                 "name": t_name, "roster": selected_mechs,
                 "points": teams.get(t_name, {}).get("points", 0),
@@ -71,11 +79,11 @@ with col_t1:
             st.success(f"チーム『{t_name}』を保存しました！")
             st.rerun()
 
-# 【右側：全ステータス網羅のエクセル風ロースター表！】
+# 【右側：ロースター戦力一覧表】
 with col_t2:
     if not st.session_state.is_new_team:
         curr_team = teams[team_keys[st.session_state.team_idx]]
-        st.markdown(f"#### 📊 『{curr_team['name']}』 ロースター戦力一覧")
+        st.markdown(f"#### 📊 『{curr_team['name']}』 所属メック一覧")
         
         roster_data = []
         for m_name in curr_team["roster"]:
@@ -86,30 +94,54 @@ with col_t2:
                     "型式": m.get("model", "-"),
                     "ロール": m.get("role", "-"),
                     "PV": m.get("pv", 35),
-                    "サイズ": m.get("size", "-"),
                     "重量": f"{m.get('weight', '-')}t",
                     "TMM": m.get("tmm", 1),
-                    "MV": m.get("mv", "-"),
+                    "MV": f"{m.get('mv', 8)}\"",
                     "SL": m.get("dmg_s", "-"),
                     "ML": m.get("dmg_m", "-"),
                     "LL": m.get("dmg_l", "-"),
+                    "HS": m.get("hs", 2),
                     "A": m.get("armor", "-"),
                     "S": m.get("structure", "-"),
-                    "TA": m.get("armor", 0) + m.get("structure", 0),
-                    "AI": m.get("ai", "標準")
+                    "TA": m.get("armor", 0) + m.get("structure", 0)
                 })
         
         if len(roster_data) == 0:
             st.info("機体がまだ登録されていません。左側で配属してください。")
         else:
             df = pd.DataFrame(roster_data)
-            
             s1, s2, s3 = st.columns(3)
-            s1.metric("登録機体数", f"{len(df)} 機")
+            s1.metric("総機体数", f"{len(df)} 機")
             s2.metric("総戦力 (総PV)", f"{df['PV'].sum()} pt")
-            s3.metric("総耐久値 (総TA)", f"{df['TA'].sum()} pt")
-            
-            st.caption("💡 表の見出しをクリックすると、好きな項目（PV順、LL火力順など）でソートできます！")
+            s3.metric("総耐久 (総TA)", f"{df['TA'].sum()} pt")
+            st.caption("💡 表の見出しをクリックすると好きな順にソートできます！")
             st.dataframe(df, use_container_width=True, hide_index=True)
-    else:
-        st.info("チームを保存すると、ここにロースター表が表示されます。")
+
+# ==========================================
+# 🚀 持ち帰り・復元機能（新設！）
+# ==========================================
+st.divider()
+c_dl, c_up = st.columns(2)
+with c_dl:
+    # チームデータのダウンロード！
+    json_teams = json.dumps(teams, ensure_ascii=False, indent=2)
+    st.download_button(
+        label="📥 編集したチームデータを持ち帰る (teams.json)",
+        data=json_teams,
+        file_name="teams.json",
+        mime="application/json",
+        use_container_width=True,
+        help="出先で編集したチーム内容をファイルとして保存し、自宅のPCに持ち帰ることができます"
+    )
+
+with c_up:
+    # 持ち帰ったチームデータの読み込み！
+    up_team = st.file_uploader("📂 持ち帰ったチームデータを読み込む", type=["json"], label_visibility="collapsed")
+    if up_team is not None:
+        try:
+            loaded_t = json.load(up_team)
+            save_teams(loaded_t)
+            st.success("チームデータを完全に反映しました！")
+            st.rerun()
+        except Exception:
+            st.error("ファイルの読み込みに失敗しました")
