@@ -500,5 +500,223 @@
       "MEL (格闘強化)",
       "ENE (エネルギー兵器)"
     ]
+  },
+  "ガンスミス CH11-NG": {
+    "name": "ガンスミス",
+    "model": "CH11-NG",
+    "role": "Striker",
+    "pv": 36,
+    "size": 1,
+    "weight": 25,
+    "tmm": 4,
+    "mv": 13,
+    "jump": 0,
+    "dmg_s": 3,
+    "dmg_m": 3,
+    "dmg_l": 0,
+    "hs": 0,
+    "armor": 3,
+    "structure": 1,
+    "skills": [
+      "ENE (エネルギー兵器)"
+    ]
+  },
+  "ヘルスポーン HSN-8E": {
+    "name": "ヘルスポーン",
+    "model": "HSN-8E",
+    "role": "Missile Boat",
+    "pv": 31,
+    "size": 2,
+    "weight": 45,
+    "tmm": 2,
+    "mv": 6,
+    "jump": 6,
+    "dmg_s": 3,
+    "dmg_m": 3,
+    "dmg_l": 2,
+    "hs": 1,
+    "armor": 3,
+    "structure": 2,
+    "skills": [
+      "IF1 (間接射撃)",
+      "ECM (電子戦)"
+    ]
+  },
+  "フェニックスホーク PXH-9": {
+    "name": "フェニックスホーク",
+    "model": "PXH-9",
+    "role": "Striker",
+    "pv": 37,
+    "size": 2,
+    "weight": 45,
+    "tmm": 2,
+    "mv": 6,
+    "jump": 8,
+    "dmg_s": 3,
+    "dmg_m": 3,
+    "dmg_l": 0,
+    "hs": 0,
+    "armor": 5,
+    "structure": 2,
+    "skills": [
+      "CASE (弾薬誘爆防止)"
+    ]
+  },
+  "レジオネア LGN-2D": {
+    "name": "レジオネア",
+    "model": "LGN-2D",
+    "role": "Striker",
+    "pv": 39,
+    "size": 2,
+    "weight": 50,
+    "tmm": 3,
+    "mv": 7,
+    "jump": 0,
+    "dmg_s": 3,
+    "dmg_m": 3,
+    "dmg_l": 0,
+    "hs": 0,
+    "armor": 6,
+    "structure": 2,
+    "skills": []
+  },
+  "エンフォーサーⅢ ENF-6R": {
+    "name": "エンフォーサーⅢ",
+    "model": "ENF-6R",
+    "role": "Skirmisher",
+    "pv": 34,
+    "size": 2,
+    "weight": 50,
+    "tmm": 2,
+    "mv": 5,
+    "jump": 5,
+    "dmg_s": 4,
+    "dmg_m": 4,
+    "dmg_l": 1,
+    "hs": 0,
+    "armor": 5,
+    "structure": 2,
+    "skills": []
+  },
+  "ショックウェーブ SKW-2F": {
+    "name": "ショックウェーブ",
+    "model": "SKW-2F",
+    "role": "Skirmisher",
+    "pv": 35,
+    "size": 2,
+    "weight": 50,
+    "tmm": 2,
+    "mv": 5,
+    "jump": 0,
+    "dmg_s": 3,
+    "dmg_m": 4,
+    "dmg_l": 2,
+    "hs": 0,
+    "armor": 5,
+    "structure": 2,
+    "skills": [
+      "IF1 (間接射撃)"
+    ]
+  },
+  "サンダーボルト TDR-7SE": {
+    "name": "サンダーボルト",
+    "model": "TDR-7SE",
+    "role": "Skirmisher",
+    "pv": 42,
+    "size": 3,
+    "weight": 65,
+    "tmm": 1,
+    "mv": 4,
+    "jump": 4,
+    "dmg_s": 4,
+    "dmg_m": 5,
+    "dmg_l": 2,
+    "hs": 0,
+    "armor": 7,
+    "structure": 5,
+    "skills": [
+      "CASE (弾薬誘爆防止)"
+    ]
+  },
+  "クルセイダー CRD-2R": {
+    "name": "クルセイダー",
+    "model": "CRD-2R",
+    "role": "Missile Boat",
+    "pv": 37,
+    "size": 3,
+    "weight": 65,
+    "tmm": 1,
+    "mv": 4,
+    "jump": 0,
+    "dmg_s": 4,
+    "dmg_m": 4,
+    "dmg_l": 2,
+    "hs": 1,
+    "armor": 6,
+    "structure": 5,
+    "skills": [
+      "IF1 (間接射撃)",
+      "CASE (弾薬誘爆防止)"
+    ]
+  },
+  "ヴィクター VTR-10D": {
+    "name": "ヴィクター",
+    "model": "VTR-10D",
+    "role": "Skirmisher",
+    "pv": 39,
+    "size": 4,
+    "weight": 80,
+    "tmm": 1,
+    "mv": 4,
+    "jump": 4,
+    "dmg_s": 4,
+    "dmg_m": 4,
+    "dmg_l": 0,
+    "hs": 1,
+    "armor": 7,
+    "structure": 6,
+    "skills": [
+      "CASE (弾薬誘爆防止)"
+    ]
+  },
+  "バトルマスター BTR-6R": {
+    "name": "バトルマスター",
+    "model": "BTR-6R",
+    "role": "Brawler",
+    "pv": 46,
+    "size": 4,
+    "weight": 85,
+    "tmm": 1,
+    "mv": 4,
+    "jump": 0,
+    "dmg_s": 5,
+    "dmg_m": 5,
+    "dmg_l": 4,
+    "hs": 1,
+    "armor": 8,
+    "structure": 5,
+    "skills": [
+      "CASE (弾薬誘爆防止)"
+    ]
+  },
+  "サジテア SGT-10X": {
+    "name": "サジテア",
+    "model": "SGT-10X",
+    "role": "Brawler",
+    "pv": 49,
+    "size": 4,
+    "weight": 95,
+    "tmm": 1,
+    "mv": 3,
+    "jump": 5,
+    "dmg_s": 5,
+    "dmg_m": 4,
+    "dmg_l": 1,
+    "hs": 0,
+    "armor": 10,
+    "structure": 5,
+    "skills": [
+      "ENE (エネルギー兵器)"
+    ]
   }
 }
