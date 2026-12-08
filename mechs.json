@@ -718,5 +718,209 @@
     "skills": [
       "ENE (エネルギー兵器)"
     ]
+  },
+  "ローカスト LCT-5W2": {
+    "name": "ローカスト",
+    "model": "LCT-5W2",
+    "role": "Scout",
+    "pv": 24,
+    "size": 1,
+    "weight": 20,
+    "tmm": 4,
+    "mv": 11,
+    "jump": 0,
+    "dmg_s": 1,
+    "dmg_m": 1,
+    "dmg_l": 0,
+    "hs": 0,
+    "armor": 2,
+    "structure": 1,
+    "skills": [
+      "ECM (電子戦)",
+      "ENE (エネルギー兵器)"
+    ]
+  },
+  "パックハンター 1": {
+    "name": "パックハンター",
+    "model": "1",
+    "role": "Striker",
+    "pv": 27,
+    "size": 1,
+    "weight": 30,
+    "tmm": 3,
+    "mv": 7,
+    "jump": 7,
+    "dmg_s": 2,
+    "dmg_m": 2,
+    "dmg_l": 2,
+    "hs": 0,
+    "armor": 2,
+    "structure": 3,
+    "skills": [
+      "ENE (エネルギー兵器)"
+    ]
+  },
+  "ウルフハウンド WLF-2": {
+    "name": "ウルフハウンド",
+    "model": "WLF-2",
+    "role": "Striker",
+    "pv": 28,
+    "size": 1,
+    "weight": 35,
+    "tmm": 2,
+    "mv": 6,
+    "jump": 4,
+    "dmg_s": 3,
+    "dmg_m": 3,
+    "dmg_l": 2,
+    "hs": 0,
+    "armor": 4,
+    "structure": 3,
+    "skills": [
+      "ENE (エネルギー兵器)"
+    ]
+  },
+  "マローダー MAD-7C": {
+    "name": "マローダー",
+    "model": "MAD-7C",
+    "role": "Skirmisher",
+    "pv": 37,
+    "size": 3,
+    "weight": 75,
+    "tmm": 1,
+    "mv": 4,
+    "jump": 4,
+    "dmg_s": 4,
+    "dmg_m": 4,
+    "dmg_l": 2,
+    "hs": 1,
+    "armor": 7,
+    "structure": 3,
+    "skills": [
+      "CASE (弾薬誘爆防止)"
+    ]
+  },
+  "ライフルマン RFL-C3": {
+    "name": "ライフルマン",
+    "model": "RFL-C3",
+    "role": "Sniper",
+    "pv": 38,
+    "size": 3,
+    "weight": 60,
+    "tmm": 1,
+    "mv": 4,
+    "jump": 0,
+    "dmg_s": 4,
+    "dmg_m": 4,
+    "dmg_l": 4,
+    "hs": 0,
+    "armor": 6,
+    "structure": 5,
+    "skills": [
+      "CASE (弾薬誘爆防止)"
+    ]
+  },
+  "アーチャー ARC-2R": {
+    "name": "アーチャー",
+    "model": "ARC-2R",
+    "role": "Sniper",
+    "pv": 39,
+    "size": 3,
+    "weight": 70,
+    "tmm": 1,
+    "mv": 4,
+    "jump": 0,
+    "dmg_s": 2,
+    "dmg_m": 3,
+    "dmg_l": 3,
+    "hs": 1,
+    "armor": 7,
+    "structure": 6,
+    "skills": [
+      "IF1 (間接射撃)",
+      "LRM1/1/1"
+    ]
+  },
+  "ラインバッカー A": {
+    "name": "ラインバッカー",
+    "model": "A",
+    "role": "Sniper",
+    "pv": 44,
+    "size": 3,
+    "weight": 65,
+    "tmm": 2,
+    "mv": 6,
+    "jump": 0,
+    "dmg_s": 4,
+    "dmg_m": 4,
+    "dmg_l": 4,
+    "hs": 1,
+    "armor": 6,
+    "structure": 4,
+    "skills": [
+      "CASE (弾薬誘爆防止)",
+      "IF1 (間接射撃)"
+    ]
+  },
+  "ウォーハンマー C3": {
+    "name": "ウォーハンマー",
+    "model": "C3",
+    "role": "Brawler",
+    "pv": 49,
+    "size": 3,
+    "weight": 70,
+    "tmm": 1,
+    "mv": 4,
+    "jump": 0,
+    "dmg_s": 6,
+    "dmg_m": 6,
+    "dmg_l": 4,
+    "hs": 3,
+    "armor": 7,
+    "structure": 4,
+    "skills": [
+      "CASE (弾薬誘爆防止)",
+      "ECM (電子戦)"
+    ]
+  },
+  "マッドキャット TC": {
+    "name": "マッドキャット",
+    "model": "TC",
+    "role": "Skirmisher",
+    "pv": 52,
+    "size": 3,
+    "weight": 75,
+    "tmm": 2,
+    "mv": 5,
+    "jump": 5,
+    "dmg_s": 5,
+    "dmg_m": 5,
+    "dmg_l": 3,
+    "hs": 2,
+    "armor": 8,
+    "structure": 4,
+    "skills": [
+      "CASE (弾薬誘爆防止)"
+    ]
+  },
+  "アナイアレイター ANH-5W": {
+    "name": "アナイアレイター",
+    "model": "ANH-5W",
+    "role": "Sniper",
+    "pv": 62,
+    "size": 4,
+    "weight": 100,
+    "tmm": 0,
+    "mv": 2,
+    "jump": 0,
+    "dmg_s": 9,
+    "dmg_m": 10,
+    "dmg_l": 6,
+    "hs": 0,
+    "armor": 8,
+    "structure": 8,
+    "skills": [
+      "CASE (弾薬誘爆防止)"
+    ]
   }
 }
