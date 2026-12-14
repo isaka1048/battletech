@@ -76,7 +76,7 @@ col_left, col_right = st.columns([2.4, 0.9])
 
 def render_polygon_radar(scores, labels, color="#4CAF50"):
     n = len(scores)
-    cx, cy, r = 115, 115, 75
+    cx, cy, r = 105, 105, 70
     angles = [-math.pi / 2 + (2 * math.pi * i / n) for i in range(n)]
     
     bg_polygons = ""
@@ -90,20 +90,20 @@ def render_polygon_radar(scores, labels, color="#4CAF50"):
     
     label_svg = ""
     for a, lbl in zip(angles, labels):
-        lx = cx + (r + 18) * math.cos(a)
-        ly = cy + (r + 18) * math.sin(a)
-        label_svg += f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="10" fill="currentColor" text-anchor="middle" dominant-baseline="central" font-weight="bold">{lbl}</text>'
+        lx = cx + (r + 17) * math.cos(a)
+        ly = cy + (r + 17) * math.sin(a)
+        label_svg += f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="9.5" fill="currentColor" text-anchor="middle" dominant-baseline="central" font-weight="bold">{lbl}</text>'
         
     return f'''
     <div style="display:flex; justify-content:center; align-items:center;">
-        <svg width="230" height="230" viewBox="0 0 230 230">
+        <svg width="210" height="210" viewBox="0 0 210 210">
             {bg_polygons}{axes}{data_polygon}{label_svg}
         </svg>
     </div>
     '''
 
 # =========================================================================
-# 【モードA】👨‍✈️ パイロット画面（ご指定の新・黄金3分割レイアウト！）
+# 【モードA】👨‍✈️ パイロット画面（ご指定の黄金配置！）
 # =========================================================================
 if view_mode == "👨‍✈️ パイロット":
     team_pilots = [k for k, p in pilots.items() if p.get("team") == curr_team_name]
@@ -122,54 +122,49 @@ if view_mode == "👨‍✈️ パイロット":
         st.markdown(f"### 🎖️ **{p.get('name', selected_p_name)}**  *(コールサイン: {p.get('callsign', '-')})*")
         st.caption(f"所属: {p.get('team', '-')} ｜ 🧠 AI: **{p.get('ai', '標準バランス型')}** ｜ 特殊スキル: **{p.get('skills', 'なし')}** `[{tier_badge_name}]`")
 
-        # 色判定
+        # ランク判定
         if ovr_score >= 85:
             ovr_color = "#FF1744"
-            rank_label = "RANK S"
+            rank_label = "RANK S (ACE)"
         elif ovr_score >= 75:
             ovr_color = "#FF9100"
-            rank_label = "RANK A"
+            rank_label = "RANK A (MAIN)"
         elif ovr_score >= 65:
             ovr_color = "#00E676"
-            rank_label = "RANK B"
+            rank_label = "RANK B (REGULAR)"
         else:
             ovr_color = "#90A4AE"
-            rank_label = "RANK C"
+            rank_label = "RANK C (ROOKIE)"
 
-        # 🚀 【新・中段レイアウト】［左：画像＋左上OVR］ ［真ん中：レーダー］ ［右：横棒パラメータ1列］
-        c_card, c_radar, c_bars = st.columns([1.1, 1.2, 1.3])
+        # 🚀 3カラム横並び！［左：顔画像］ ［中：総合値 ＆ レーダー］ ［右：横棒パラメータ］
+        c_card, c_center, c_bars = st.columns([1.0, 1.3, 1.3])
         
-        # 1. 左側：キャラ画像 ＋ 左上に光る総合値バッジ！
+        # 1. 【左】：キャラ顔画像枠（崩れない完全クリーン仕様！）
         with c_card:
-            st.markdown(
-                f"""
-                <div style="
-                    position: relative;
-                    border: 2px solid {ovr_color}; border-radius: 12px; height: 235px;
-                    display: flex; flex-direction: column; justify-content: center; align-items: center;
-                    background: rgba(0,0,0,0.2); box-shadow: 0 0 12px {ovr_color}22; text-align: center;
-                ">
-                    <!-- 左上に重なる総合値バッジ！ -->
-                    <div style="
-                        position: absolute; top: 8px; left: 8px;
-                        background: {ovr_color}; color: black; border-radius: 8px;
-                        padding: 4px 8px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
-                    ">
-                        <div style="font-size: 9px; font-weight: 900; line-height: 1;">OVR</div>
-                        <div style="font-size: 22px; font-weight: 900; line-height: 1;">{ovr_score}</div>
-                        <div style="font-size: 8px; font-weight: bold; line-height: 1;">{rank_label}</div>
+            with st.container(border=True):
+                st.markdown(
+                    f"""
+                    <div style="height: 250px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+                        <span style="font-size: 60px;">👨‍✈️</span>
+                        <b style="font-size: 16px; margin-top: 10px;">{p.get('name', selected_p_name)}</b>
+                        <span style="font-size: 12px; color: gray;">[ キャラ画像枠 ]</span>
                     </div>
-                    
-                    <span style="font-size: 50px; margin-top: 20px;">👨‍✈️</span>
-                    <b style="font-size: 15px; margin-top: 5px;">{p.get('name', selected_p_name)}</b>
-                    <span style="font-size: 10px; color: gray;">[ キャラ画像エリア ]</span>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
+                    """,
+                    unsafe_allow_html=True
+                )
 
-        # 2. 真ん中：五角形レーダーチャート！
-        with c_radar:
+        # 2. 【真ん中】：上が総合値(OVR)！下がレーダーチャート！
+        with c_center:
+            # 🚀 レーダーの上に「総合値」を配置！
+            with st.container(border=True):
+                c_o1, c_o2 = st.columns([1.5, 1])
+                with c_o1:
+                    st.markdown(f"<span style='font-size: 10px; color: gray; font-weight: bold;'>OVERALL RATING</span>", unsafe_allow_html=True)
+                    st.markdown(f"<span style='font-size: 38px; font-weight: 900; color: {ovr_color}; line-height: 1;'>{ovr_score}</span>", unsafe_allow_html=True)
+                with c_o2:
+                    st.markdown(f"<div style='background: {ovr_color}; color: black; font-weight: bold; font-size: 10px; padding: 4px; border-radius: 6px; text-align: center; margin-top: 10px;'>{rank_label}</div>", unsafe_allow_html=True)
+            
+            # その真下に五角形レーダー！
             raw_s = min(6, p.get("stat_s", 4))
             raw_m = min(6, p.get("stat_m", 4))
             raw_l = min(6, p.get("stat_l", 4))
@@ -183,29 +178,24 @@ if view_mode == "👨‍✈️ パイロット":
                 (7 - raw_tec) / 6.0,
                 (7 - raw_men) / 6.0
             ]
-            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 11px;'>📈 操縦潜在能力レーダー</p>", unsafe_allow_html=True)
             st.markdown(render_polygon_radar(p_scores, ["近距離", "中距離", "遠距離", "技術", "精神"], color=ovr_color), unsafe_allow_html=True)
 
-        # 3. 右側：横棒パラメータを縦1列にスタック！
+        # 3. 【右】：横棒パラメータ（縦1列）
         with c_bars:
-            st.markdown("<p style='font-weight: bold; font-size: 12px; margin-bottom: 5px;'>📊 パラメータ詳細 (1最強-6最低)</p>", unsafe_allow_html=True)
-            
-            st.write(f"🎯 **近距離適性**: **{raw_s}**")
-            st.progress((7 - raw_s) / 6.0)
-            
-            st.write(f"🎯 **中距離適性**: **{raw_m}**")
-            st.progress((7 - raw_m) / 6.0)
-            
-            st.write(f"🎯 **遠距離適性**: **{raw_l}**")
-            st.progress((7 - raw_l) / 6.0)
-            
-            st.write(f"🕹️ **テクニック**: **{raw_tec}**")
-            st.progress((7 - raw_tec) / 6.0)
-            
-            st.write(f"🔥 **メンタリティ**: **{raw_men}**")
-            st.progress((7 - raw_men) / 6.0)
+            with st.container(border=True):
+                st.markdown("<p style='font-weight: bold; font-size: 12px; margin-bottom: 2px;'>📊 パラメータ詳細 (1最強-6最低)</p>", unsafe_allow_html=True)
+                st.write(f"🎯 **近距離適性**: **{raw_s}**")
+                st.progress((7 - raw_s) / 6.0)
+                st.write(f"🎯 **中距離適性**: **{raw_m}**")
+                st.progress((7 - raw_m) / 6.0)
+                st.write(f"🎯 **遠距離適性**: **{raw_l}**")
+                st.progress((7 - raw_l) / 6.0)
+                st.write(f"🕹️ **テクニック**: **{raw_tec}**")
+                st.progress((7 - raw_tec) / 6.0)
+                st.write(f"🔥 **メンタリティ**: **{raw_men}**")
+                st.progress((7 - raw_men) / 6.0)
 
-        # 🚀 【下段エリア】シーズンごとの戦績スタッツ！
+        # 🚀 【下段エリア】：シーズン公式戦績！
         st.write("")
         st.markdown("#### 🏆 シーズン公式戦績・キルレコード")
         with st.container(border=True):
@@ -236,20 +226,17 @@ else:
 
         c_m_img, c_m_graph = st.columns([1, 1.4])
         with c_m_img:
-            st.markdown(
-                f"""
-                <div style="
-                    border: 2px dashed #00B0FF; border-radius: 12px; height: 250px;
-                    display: flex; flex-direction: column; justify-content: center; align-items: center;
-                    background: rgba(0, 176, 255, 0.05); text-align: center;
-                ">
-                    <span style="font-size: 55px;">🤖</span>
-                    <b style="font-size: 16px; margin-top: 5px;">{selected_m_name}</b>
-                    <span style="font-size: 11px; color: gray;">[ 機体画像エリア ]</span>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
+            with st.container(border=True):
+                st.markdown(
+                    f"""
+                    <div style="height: 250px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+                        <span style="font-size: 60px;">🤖</span>
+                        <b style="font-size: 16px; margin-top: 10px;">{selected_m_name}</b>
+                        <span style="font-size: 12px; color: gray;">[ 機体画像枠 ]</span>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
 
         with c_m_graph:
             def scale_stat(val, max_val):
@@ -268,8 +255,6 @@ else:
                 scale_stat(m.get("hs", 2), 4)
             ]
             m_labels = ["移動", "回避", "近火力", "中火力", "遠火力", "装甲", "内部", "排熱"]
-            
-            st.markdown("<p style='text-align: center; font-weight: bold; margin-bottom: 0; font-size: 12px;'>📈 マシンスペック・オクタゴン (実戦スケール)</p>", unsafe_allow_html=True)
             st.markdown(render_polygon_radar(m_scores, m_labels, color="#00E5FF"), unsafe_allow_html=True)
 
         st.write("")
