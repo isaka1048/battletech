@@ -54,8 +54,9 @@ c_t_prev, c_t_name, c_t_next = st.columns([1, 6, 1])
 with c_t_prev:
     if st.button("◀ 前のチーム", use_container_width=True):
         st.session_state.db_t_idx = (st.session_state.db_t_idx - 1) % len(team_keys)
-        st.session_state.p_sub_idx = 0
-        st.session_state.m_sub_idx = 0
+        # チーム変更時は選択をクリアして先頭にする
+        if "curr_p_name" in st.session_state: del st.session_state.curr_p_name
+        if "curr_m_name" in st.session_state: del st.session_state.curr_m_name
         st.rerun()
 with c_t_name:
     curr_team_name = team_keys[st.session_state.db_t_idx]
@@ -63,8 +64,8 @@ with c_t_name:
 with c_t_next:
     if st.button("次のチーム ▶", use_container_width=True):
         st.session_state.db_t_idx = (st.session_state.db_t_idx + 1) % len(team_keys)
-        st.session_state.p_sub_idx = 0
-        st.session_state.m_sub_idx = 0
+        if "curr_p_name" in st.session_state: del st.session_state.curr_p_name
+        if "curr_m_name" in st.session_state: del st.session_state.curr_m_name
         st.rerun()
 
 st.divider()
@@ -82,7 +83,6 @@ def render_polygon_radar(scores, labels, color="#4CAF50"):
     n = len(scores)
     cx, cy, r = 100, 100, 68
     angles = [-math.pi / 2 + (2 * math.pi * i / n) for i in range(n)]
-    
     bg_polygons = ""
     for level in [0.25, 0.5, 0.75, 1.0]:
         pts = [f"{cx + r * level * math.cos(a):.1f},{cy + r * level * math.sin(a):.1f}" for a in angles]
@@ -107,28 +107,31 @@ def render_polygon_radar(scores, labels, color="#4CAF50"):
     '''
 
 # =========================================================================
-# 【モードA】👨‍✈️ パイロット画面
+# 【モードA】👨‍✈️ パイロット画面（1発即反応・完全同期！）
 # =========================================================================
 if view_mode == "👨‍✈️ パイロット":
     team_pilots = [k for k, p in pilots.items() if p.get("team") == curr_team_name]
     if not team_pilots:
         team_pilots = list(pilots.keys())
 
-    if "p_sub_idx" not in st.session_state:
-        st.session_state.p_sub_idx = 0
-    if st.session_state.p_sub_idx >= len(team_pilots):
-        st.session_state.p_sub_idx = 0
+    # 選択パイロットの初期化
+    if "curr_p_name" not in st.session_state or st.session_state.curr_p_name not in team_pilots:
+        st.session_state.curr_p_name = team_pilots[0]
 
+    # 【右側：パイロット一覧】
     with col_right:
         st.markdown("#### 📋 所属パイロット")
+        # 🚀 keyを直接バインドして、1クリックで即反応させる！
         selected_p_name = st.radio(
             "パイロット選択",
             team_pilots,
-            index=st.session_state.p_sub_idx,
+            index=team_pilots.index(st.session_state.curr_p_name),
+            key="radio_p_select",
             label_visibility="collapsed"
         )
-        st.session_state.p_sub_idx = team_pilots.index(selected_p_name)
+        st.session_state.curr_p_name = selected_p_name
 
+    # 【左側：詳細表示エリア】
     with col_left:
         p = pilots[selected_p_name]
         ovr_score, s_bonus = calculate_pilot_ovr(p)
@@ -137,14 +140,16 @@ if view_mode == "👨‍✈️ パイロット":
         c_h_prev, c_h_name, c_h_next = st.columns([1, 6, 1])
         with c_h_prev:
             if st.button("◀", key="btn_p_prev", use_container_width=True):
-                st.session_state.p_sub_idx = (st.session_state.p_sub_idx - 1) % len(team_pilots)
+                curr_idx = team_pilots.index(st.session_state.curr_p_name)
+                st.session_state.curr_p_name = team_pilots[(curr_idx - 1) % len(team_pilots)]
                 st.rerun()
         with c_h_name:
             callsign_str = f" ({p.get('callsign')})" if p.get('callsign') else ""
             st.markdown(f"<h3 style='text-align: center; margin: 0;'>🎖️ {p.get('name', selected_p_name)}{callsign_str}</h3>", unsafe_allow_html=True)
         with c_h_next:
             if st.button("▶", key="btn_p_next", use_container_width=True):
-                st.session_state.p_sub_idx = (st.session_state.p_sub_idx + 1) % len(team_pilots)
+                curr_idx = team_pilots.index(st.session_state.curr_p_name)
+                st.session_state.curr_p_name = team_pilots[(curr_idx + 1) % len(team_pilots)]
                 st.rerun()
 
         st.write("")
@@ -213,7 +218,7 @@ if view_mode == "👨‍✈️ パイロット":
             r5.metric("遠命中率", f"{p.get('acc_l', 0.0)}%")
 
 # =========================================================================
-# 【モードB】🤖 メック画面（🚀 ご指定の完全統一レイアウト！）
+# 【モードB】🤖 メック画面（1発即反応・完全同期！）
 # =========================================================================
 else:
     curr_t_data = teams.get(curr_team_name, {})
@@ -221,32 +226,32 @@ else:
     if not team_mech_names:
         team_mech_names = list(mechs.keys())
 
-    # チーム内の選択インデックス管理
-    if "m_sub_idx" not in st.session_state:
-        st.session_state.m_sub_idx = 0
-    if st.session_state.m_sub_idx >= len(team_mech_names):
-        st.session_state.m_sub_idx = 0
+    # 選択メックの初期化
+    if "curr_m_name" not in st.session_state or st.session_state.curr_m_name not in team_mech_names:
+        st.session_state.curr_m_name = team_mech_names[0]
 
     # 【右側：所属メック一覧】
     with col_right:
         st.markdown("#### 📋 所属メック")
+        # 🚀 ここもkeyを直接バインドして、1クリックで即座に切り替わるように修正！
         selected_m_name = st.radio(
             "メック選択",
             team_mech_names,
-            index=st.session_state.m_sub_idx,
+            index=team_mech_names.index(st.session_state.curr_m_name),
+            key="radio_m_select",
             label_visibility="collapsed"
         )
-        st.session_state.m_sub_idx = team_mech_names.index(selected_m_name)
+        st.session_state.curr_m_name = selected_m_name
 
     # 【左側：詳細表示エリア】
     with col_left:
         m = mechs.get(selected_m_name, {})
 
-        # 🚀 ヘッダー：［◀］ ［機体名］ ［▶］
         c_mh_prev, c_mh_name, c_mh_next = st.columns([1, 6, 1])
         with c_mh_prev:
             if st.button("◀", key="btn_m_prev", use_container_width=True):
-                st.session_state.m_sub_idx = (st.session_state.m_sub_idx - 1) % len(team_mech_names)
+                curr_idx = team_mech_names.index(st.session_state.curr_m_name)
+                st.session_state.curr_m_name = team_mech_names[(curr_idx - 1) % len(team_mech_names)]
                 st.rerun()
         with c_mh_name:
             st.markdown(f"<h3 style='text-align: center; margin: 0;'>🤖 {selected_m_name}</h3>", unsafe_allow_html=True)
@@ -255,15 +260,14 @@ else:
             st.markdown(f"<p style='text-align: center; color: gray; margin: 0; font-size: 13px;'>型式: <b>{model_str}</b> ｜ 重量: <b>{weight_str}</b></p>", unsafe_allow_html=True)
         with c_mh_next:
             if st.button("▶", key="btn_m_next", use_container_width=True):
-                st.session_state.m_sub_idx = (st.session_state.m_sub_idx + 1) % len(team_mech_names)
+                curr_idx = team_mech_names.index(st.session_state.curr_m_name)
+                st.session_state.curr_m_name = team_mech_names[(curr_idx + 1) % len(team_mech_names)]
                 st.rerun()
 
         st.write("")
 
-        # 🚀 【中段の3枠レイアウト】
         c_mbox_img, c_mbox_radar, c_mbox_bars = st.columns([1.0, 1.4, 1.4])
 
-        # 1. ［枠1：機体画像枠］
         with c_mbox_img:
             with st.container(border=True):
                 st.markdown(
@@ -277,7 +281,6 @@ else:
                     unsafe_allow_html=True
                 )
 
-        # 2. ［枠2：上段にPV・ロール ＆ 下段に八角形オクタゴン・レーダー！］
         with c_mbox_radar:
             with st.container(border=True):
                 c_pv, c_role = st.columns(2)
@@ -304,36 +307,29 @@ else:
                 m_labels = ["移動", "回避", "近火力", "中火力", "遠火力", "装甲", "内部", "排熱"]
                 st.markdown(render_polygon_radar(m_scores, m_labels, color="#00E5FF"), unsafe_allow_html=True)
 
-        # 3. ［枠3：横棒2列パラメータ ＆ 下段に特殊スキル！］
         with c_mbox_bars:
             with st.container(border=True):
                 st.markdown("<p style='font-weight: bold; font-size: 11px; margin-bottom: 2px;'>📊 スペック・ゲージ詳細</p>", unsafe_allow_html=True)
                 
-                # 2列横並びのバー！
                 cb1, cb2 = st.columns(2)
                 with cb1:
                     st.write(f"📐 **サイズ**: **{m.get('size', 3)}** / 4")
                     st.progress(min(1.0, m.get("size", 3) / 4.0))
-                    
                     st.write(f"🏃 **移動 (MV)**: **{m.get('mv', 8)}\"**")
                     st.progress(min(1.0, m.get("mv", 8) / 13.0))
-
                     st.write(f"🔥 **排熱 (HS)**: **{m.get('hs', 2)}** / 4")
                     st.progress(min(1.0, m.get("hs", 2) / 4.0))
 
                 with cb2:
                     st.write(f"💥 **近 (SL)**: **{m.get('dmg_s', 2)}** / 9")
                     st.progress(min(1.0, m.get("dmg_s", 2) / 9.0))
-
                     st.write(f"💥 **中 (ML)**: **{m.get('dmg_m', 2)}** / 9")
                     st.progress(min(1.0, m.get("dmg_m", 2) / 9.0))
-
                     st.write(f"💥 **遠 (LL)**: **{m.get('dmg_l', 1)}** / 9")
                     st.progress(min(1.0, m.get("dmg_l", 1) / 9.0))
 
                 st.divider()
 
-                # 下段：特殊スキル
                 st.markdown("**🎯 特殊スキル・装備**")
                 skills = m.get("skills", [])
                 if skills:
@@ -341,7 +337,6 @@ else:
                 else:
                     st.caption("特殊装備なし")
 
-        # 🚀 【下段エリア】：耐久・機動サマリー
         st.write("")
         with st.container(border=True):
             s1, s2, s3, s4, s5 = st.columns(5)
