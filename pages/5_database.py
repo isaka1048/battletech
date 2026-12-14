@@ -54,9 +54,8 @@ c_t_prev, c_t_name, c_t_next = st.columns([1, 6, 1])
 with c_t_prev:
     if st.button("◀ 前のチーム", use_container_width=True):
         st.session_state.db_t_idx = (st.session_state.db_t_idx - 1) % len(team_keys)
-        # チーム変更時は選択をクリアして先頭にする
-        if "curr_p_name" in st.session_state: del st.session_state.curr_p_name
-        if "curr_m_name" in st.session_state: del st.session_state.curr_m_name
+        st.session_state.p_idx = 0
+        st.session_state.m_idx = 0
         st.rerun()
 with c_t_name:
     curr_team_name = team_keys[st.session_state.db_t_idx]
@@ -64,8 +63,8 @@ with c_t_name:
 with c_t_next:
     if st.button("次のチーム ▶", use_container_width=True):
         st.session_state.db_t_idx = (st.session_state.db_t_idx + 1) % len(team_keys)
-        if "curr_p_name" in st.session_state: del st.session_state.curr_p_name
-        if "curr_m_name" in st.session_state: del st.session_state.curr_m_name
+        st.session_state.p_idx = 0
+        st.session_state.m_idx = 0
         st.rerun()
 
 st.divider()
@@ -77,7 +76,7 @@ _, col_mode = st.columns([3, 1])
 with col_mode:
     view_mode = st.radio("表示カテゴリ", ["👨‍✈️ パイロット", "🤖 メック"], horizontal=True, label_visibility="collapsed")
 
-col_left, col_right = st.columns([2.4, 0.9])
+col_left, col_right = st.columns([2.3, 1.1])
 
 def render_polygon_radar(scores, labels, color="#4CAF50"):
     n = len(scores)
@@ -107,49 +106,70 @@ def render_polygon_radar(scores, labels, color="#4CAF50"):
     '''
 
 # =========================================================================
-# 【モードA】👨‍✈️ パイロット画面（1発即反応・完全同期！）
+# 【モードA】👨‍✈️ パイロット画面
 # =========================================================================
 if view_mode == "👨‍✈️ パイロット":
     team_pilots = [k for k, p in pilots.items() if p.get("team") == curr_team_name]
     if not team_pilots:
         team_pilots = list(pilots.keys())
 
-    # 選択パイロットの初期化
-    if "curr_p_name" not in st.session_state or st.session_state.curr_p_name not in team_pilots:
-        st.session_state.curr_p_name = team_pilots[0]
+    if "p_idx" not in st.session_state:
+        st.session_state.p_idx = 0
+    if st.session_state.p_idx >= len(team_pilots):
+        st.session_state.p_idx = 0
 
-    # 【右側：パイロット一覧】
+    selected_p_name = team_pilots[st.session_state.p_idx]
+    p = pilots[selected_p_name]
+    ovr_score, s_bonus = calculate_pilot_ovr(p)
+    _, tier_badge_name = get_skill_tier_bonus(p.get("skills", ""))
+
+    # 【右側：所属パイロット一覧（ハイライト表示！）】
     with col_right:
-        st.markdown("#### 📋 所属パイロット")
-        # 🚀 keyを直接バインドして、1クリックで即反応させる！
-        selected_p_name = st.radio(
-            "パイロット選択",
-            team_pilots,
-            index=team_pilots.index(st.session_state.curr_p_name),
-            key="radio_p_select",
-            label_visibility="collapsed"
-        )
-        st.session_state.curr_p_name = selected_p_name
+        st.markdown("#### 📋 所属パイロット一覧")
+        with st.container(border=True):
+            for i, p_name in enumerate(team_pilots):
+                target_p = pilots[p_name]
+                t_ovr, _ = calculate_pilot_ovr(target_p)
+                
+                # 見ている戦士だけ光るスタイル！
+                if i == st.session_state.p_idx:
+                    st.markdown(
+                        f"""
+                        <div style="
+                            background: rgba(0, 230, 118, 0.15); border-left: 4px solid #00E676;
+                            padding: 6px 10px; margin-bottom: 6px; border-radius: 4px;
+                        ">
+                            <b style="color: #00E676;">{t_ovr}</b> ｜ <b>{p_name}</b> <br>
+                            <span style="font-size: 10px; color: gray;">{target_p.get('ai', '標準')}</span>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
+                else:
+                    st.markdown(
+                        f"""
+                        <div style="padding: 6px 10px; margin-bottom: 6px; opacity: 0.6;">
+                            <span style="color: gray;">{t_ovr}</span> ｜ {p_name} <br>
+                            <span style="font-size: 10px; color: gray;">{target_p.get('ai', '標準')}</span>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
 
     # 【左側：詳細表示エリア】
     with col_left:
-        p = pilots[selected_p_name]
-        ovr_score, s_bonus = calculate_pilot_ovr(p)
-        _, tier_badge_name = get_skill_tier_bonus(p.get("skills", ""))
-
+        # 🚀 操作はここだけ！［◀］ ［名前］ ［▶］
         c_h_prev, c_h_name, c_h_next = st.columns([1, 6, 1])
         with c_h_prev:
             if st.button("◀", key="btn_p_prev", use_container_width=True):
-                curr_idx = team_pilots.index(st.session_state.curr_p_name)
-                st.session_state.curr_p_name = team_pilots[(curr_idx - 1) % len(team_pilots)]
+                st.session_state.p_idx = (st.session_state.p_idx - 1) % len(team_pilots)
                 st.rerun()
         with c_h_name:
             callsign_str = f" ({p.get('callsign')})" if p.get('callsign') else ""
-            st.markdown(f"<h3 style='text-align: center; margin: 0;'>🎖️ {p.get('name', selected_p_name)}{callsign_str}</h3>", unsafe_allow_html=True)
+            st.markdown(f"<h3 style='text-align: center; margin: 0;'>🎖️ {selected_p_name}{callsign_str}</h3>", unsafe_allow_html=True)
         with c_h_next:
             if st.button("▶", key="btn_p_next", use_container_width=True):
-                curr_idx = team_pilots.index(st.session_state.curr_p_name)
-                st.session_state.curr_p_name = team_pilots[(curr_idx + 1) % len(team_pilots)]
+                st.session_state.p_idx = (st.session_state.p_idx + 1) % len(team_pilots)
                 st.rerun()
 
         st.write("")
@@ -167,7 +187,7 @@ if view_mode == "👨‍✈️ パイロット":
                     f"""
                     <div style="height: 240px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
                         <span style="font-size: 65px;">👨‍✈️</span>
-                        <b style="font-size: 16px; margin-top: 10px;">{p.get('name', selected_p_name)}</b>
+                        <b style="font-size: 16px; margin-top: 10px;">{selected_p_name}</b>
                         <span style="font-size: 11px; color: gray;">[ キャラ画像枠 ]</span>
                     </div>
                     """,
@@ -218,7 +238,7 @@ if view_mode == "👨‍✈️ パイロット":
             r5.metric("遠命中率", f"{p.get('acc_l', 0.0)}%")
 
 # =========================================================================
-# 【モードB】🤖 メック画面（1発即反応・完全同期！）
+# 【モードB】🤖 メック画面（🚀 神アイデア・ハイライト連動完全装備！）
 # =========================================================================
 else:
     curr_t_data = teams.get(curr_team_name, {})
@@ -226,32 +246,55 @@ else:
     if not team_mech_names:
         team_mech_names = list(mechs.keys())
 
-    # 選択メックの初期化
-    if "curr_m_name" not in st.session_state or st.session_state.curr_m_name not in team_mech_names:
-        st.session_state.curr_m_name = team_mech_names[0]
+    if "m_idx" not in st.session_state:
+        st.session_state.m_idx = 0
+    if st.session_state.m_idx >= len(team_mech_names):
+        st.session_state.m_idx = 0
 
-    # 【右側：所属メック一覧】
+    selected_m_name = team_mech_names[st.session_state.m_idx]
+    m = mechs.get(selected_m_name, {})
+
+    # 【右側：所属メック一覧（ハイライト表示！）】
     with col_right:
-        st.markdown("#### 📋 所属メック")
-        # 🚀 ここもkeyを直接バインドして、1クリックで即座に切り替わるように修正！
-        selected_m_name = st.radio(
-            "メック選択",
-            team_mech_names,
-            index=team_mech_names.index(st.session_state.curr_m_name),
-            key="radio_m_select",
-            label_visibility="collapsed"
-        )
-        st.session_state.curr_m_name = selected_m_name
+        st.markdown("#### 📋 所属メック一覧")
+        with st.container(border=True):
+            for i, m_name in enumerate(team_mech_names):
+                target_m = mechs.get(m_name, {})
+                pv_val = target_m.get("pv", 35)
+                role_val = target_m.get("role", "Brawler")
+                
+                # 見ているメックだけサイバーブルーに光る！
+                if i == st.session_state.m_idx:
+                    st.markdown(
+                        f"""
+                        <div style="
+                            background: rgba(0, 229, 255, 0.15); border-left: 4px solid #00E5FF;
+                            padding: 6px 10px; margin-bottom: 6px; border-radius: 4px;
+                        ">
+                            <b style="color: #00E5FF;">{pv_val} pt</b> ｜ <b>{m_name}</b> <br>
+                            <span style="font-size: 10px; color: gray;">{role_val}</span>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
+                else:
+                    st.markdown(
+                        f"""
+                        <div style="padding: 6px 10px; margin-bottom: 6px; opacity: 0.6;">
+                            <span style="color: gray;">{pv_val} pt</span> ｜ {m_name} <br>
+                            <span style="font-size: 10px; color: gray;">{role_val}</span>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
 
     # 【左側：詳細表示エリア】
     with col_left:
-        m = mechs.get(selected_m_name, {})
-
+        # 🚀 操作はここだけ！［◀］ ［機体名］ ［▶］
         c_mh_prev, c_mh_name, c_mh_next = st.columns([1, 6, 1])
         with c_mh_prev:
             if st.button("◀", key="btn_m_prev", use_container_width=True):
-                curr_idx = team_mech_names.index(st.session_state.curr_m_name)
-                st.session_state.curr_m_name = team_mech_names[(curr_idx - 1) % len(team_mech_names)]
+                st.session_state.m_idx = (st.session_state.m_idx - 1) % len(team_mech_names)
                 st.rerun()
         with c_mh_name:
             st.markdown(f"<h3 style='text-align: center; margin: 0;'>🤖 {selected_m_name}</h3>", unsafe_allow_html=True)
@@ -260,8 +303,7 @@ else:
             st.markdown(f"<p style='text-align: center; color: gray; margin: 0; font-size: 13px;'>型式: <b>{model_str}</b> ｜ 重量: <b>{weight_str}</b></p>", unsafe_allow_html=True)
         with c_mh_next:
             if st.button("▶", key="btn_m_next", use_container_width=True):
-                curr_idx = team_mech_names.index(st.session_state.curr_m_name)
-                st.session_state.curr_m_name = team_mech_names[(curr_idx + 1) % len(team_mech_names)]
+                st.session_state.m_idx = (st.session_state.m_idx + 1) % len(team_mech_names)
                 st.rerun()
 
         st.write("")
