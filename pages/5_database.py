@@ -54,6 +54,7 @@ c_t_prev, c_t_name, c_t_next = st.columns([1, 6, 1])
 with c_t_prev:
     if st.button("◀ 前のチーム", use_container_width=True):
         st.session_state.db_t_idx = (st.session_state.db_t_idx - 1) % len(team_keys)
+        st.session_state.p_sub_idx = 0  # チーム変更時はパイロットを先頭に
         st.rerun()
 with c_t_name:
     curr_team_name = team_keys[st.session_state.db_t_idx]
@@ -61,6 +62,7 @@ with c_t_name:
 with c_t_next:
     if st.button("次のチーム ▶", use_container_width=True):
         st.session_state.db_t_idx = (st.session_state.db_t_idx + 1) % len(team_keys)
+        st.session_state.p_sub_idx = 0
         st.rerun()
 
 st.divider()
@@ -76,7 +78,7 @@ col_left, col_right = st.columns([2.4, 0.9])
 
 def render_polygon_radar(scores, labels, color="#4CAF50"):
     n = len(scores)
-    cx, cy, r = 105, 105, 70
+    cx, cy, r = 100, 100, 68
     angles = [-math.pi / 2 + (2 * math.pi * i / n) for i in range(n)]
     
     bg_polygons = ""
@@ -90,100 +92,137 @@ def render_polygon_radar(scores, labels, color="#4CAF50"):
     
     label_svg = ""
     for a, lbl in zip(angles, labels):
-        lx = cx + (r + 17) * math.cos(a)
-        ly = cy + (r + 17) * math.sin(a)
-        label_svg += f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="9.5" fill="currentColor" text-anchor="middle" dominant-baseline="central" font-weight="bold">{lbl}</text>'
+        lx = cx + (r + 16) * math.cos(a)
+        ly = cy + (r + 16) * math.sin(a)
+        label_svg += f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="9" fill="currentColor" text-anchor="middle" dominant-baseline="central" font-weight="bold">{lbl}</text>'
         
     return f'''
     <div style="display:flex; justify-content:center; align-items:center;">
-        <svg width="210" height="210" viewBox="0 0 210 210">
+        <svg width="200" height="200" viewBox="0 0 200 200">
             {bg_polygons}{axes}{data_polygon}{label_svg}
         </svg>
     </div>
     '''
 
 # =========================================================================
-# 【モードA】👨‍✈️ パイロット画面（ご指定の黄金配置！）
+# 【モードA】👨‍✈️ パイロット画面（ブラッシュアップ完全再現！）
 # =========================================================================
 if view_mode == "👨‍✈️ パイロット":
     team_pilots = [k for k, p in pilots.items() if p.get("team") == curr_team_name]
     if not team_pilots:
         team_pilots = list(pilots.keys())
 
+    # チーム内の選択インデックス管理
+    if "p_sub_idx" not in st.session_state:
+        st.session_state.p_sub_idx = 0
+    if st.session_state.p_sub_idx >= len(team_pilots):
+        st.session_state.p_sub_idx = 0
+
+    # 【右側：パイロット名一覧（ラジオボタンと連動）】
     with col_right:
         st.markdown("#### 📋 所属パイロット")
-        selected_p_name = st.radio("パイロット選択", team_pilots, index=0, label_visibility="collapsed")
+        selected_p_name = st.radio(
+            "パイロット選択",
+            team_pilots,
+            index=st.session_state.p_sub_idx,
+            label_visibility="collapsed"
+        )
+        st.session_state.p_sub_idx = team_pilots.index(selected_p_name)
 
+    # 【左側：詳細表示エリア】
     with col_left:
         p = pilots[selected_p_name]
         ovr_score, s_bonus = calculate_pilot_ovr(p)
         _, tier_badge_name = get_skill_tier_bonus(p.get("skills", ""))
 
-        st.markdown(f"### 🎖️ **{p.get('name', selected_p_name)}**  *(コールサイン: {p.get('callsign', '-')})*")
-        st.caption(f"所属: {p.get('team', '-')} ｜ 🧠 AI: **{p.get('ai', '標準バランス型')}** ｜ 特殊スキル: **{p.get('skills', 'なし')}** `[{tier_badge_name}]`")
+        # 🚀 ヘッダー：［◀ 前の人］ ［名前 (コールサイン)］ ［次の人 ▶］
+        c_h_prev, c_h_name, c_h_next = st.columns([1, 6, 1])
+        with c_h_prev:
+            if st.button("◀", key="btn_p_prev", use_container_width=True, help="前のパイロット"):
+                st.session_state.p_sub_idx = (st.session_state.p_sub_idx - 1) % len(team_pilots)
+                st.rerun()
+        with c_h_name:
+            callsign_str = f" ({p.get('callsign')})" if p.get('callsign') else ""
+            st.markdown(f"<h3 style='text-align: center; margin: 0;'>🎖️ {p.get('name', selected_p_name)}{callsign_str}</h3>", unsafe_allow_html=True)
+        with c_h_next:
+            if st.button("▶", key="btn_p_next", use_container_width=True, help="次のパイロット"):
+                st.session_state.p_sub_idx = (st.session_state.p_sub_idx + 1) % len(team_pilots)
+                st.rerun()
 
-        # ランク判定
+        st.write("")
+
+        # ランク色判定
         if ovr_score >= 85:
             ovr_color = "#FF1744"
-            rank_label = "RANK S (ACE)"
+            rank_label = "RANK S"
         elif ovr_score >= 75:
             ovr_color = "#FF9100"
-            rank_label = "RANK A (MAIN)"
+            rank_label = "RANK A"
         elif ovr_score >= 65:
             ovr_color = "#00E676"
-            rank_label = "RANK B (REGULAR)"
+            rank_label = "RANK B"
         else:
             ovr_color = "#90A4AE"
-            rank_label = "RANK C (ROOKIE)"
+            rank_label = "RANK C"
 
-        # 🚀 3カラム横並び！［左：顔画像］ ［中：総合値 ＆ レーダー］ ［右：横棒パラメータ］
-        c_card, c_center, c_bars = st.columns([1.0, 1.3, 1.3])
+        # 🚀 【中段の3枠レイアウト】
+        c_box_img, c_box_radar, c_box_bars = st.columns([1.0, 1.4, 1.2])
         
-        # 1. 【左】：キャラ顔画像枠（崩れない完全クリーン仕様！）
-        with c_card:
+        # 1. ［枠1：キャラ顔画像枠］
+        with c_box_img:
             with st.container(border=True):
                 st.markdown(
                     f"""
-                    <div style="height: 250px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
-                        <span style="font-size: 60px;">👨‍✈️</span>
+                    <div style="height: 240px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+                        <span style="font-size: 65px;">👨‍✈️</span>
                         <b style="font-size: 16px; margin-top: 10px;">{p.get('name', selected_p_name)}</b>
-                        <span style="font-size: 12px; color: gray;">[ キャラ画像枠 ]</span>
+                        <span style="font-size: 11px; color: gray;">[ キャラ画像枠 ]</span>
                     </div>
                     """,
                     unsafe_allow_html=True
                 )
 
-        # 2. 【真ん中】：上が総合値(OVR)！下がレーダーチャート！
-        with c_center:
-            # 🚀 レーダーの上に「総合値」を配置！
+        # 2. ［枠2：左上に総合値 ＆ 右上にAI・スキル ＆ 下にレーダーチャート！］
+        with c_box_radar:
             with st.container(border=True):
-                c_o1, c_o2 = st.columns([1.5, 1])
-                with c_o1:
-                    st.markdown(f"<span style='font-size: 10px; color: gray; font-weight: bold;'>OVERALL RATING</span>", unsafe_allow_html=True)
-                    st.markdown(f"<span style='font-size: 38px; font-weight: 900; color: {ovr_color}; line-height: 1;'>{ovr_score}</span>", unsafe_allow_html=True)
-                with c_o2:
-                    st.markdown(f"<div style='background: {ovr_color}; color: black; font-weight: bold; font-size: 10px; padding: 4px; border-radius: 6px; text-align: center; margin-top: 10px;'>{rank_label}</div>", unsafe_allow_html=True)
-            
-            # その真下に五角形レーダー！
-            raw_s = min(6, p.get("stat_s", 4))
-            raw_m = min(6, p.get("stat_m", 4))
-            raw_l = min(6, p.get("stat_l", 4))
-            raw_tec = min(6, p.get("tech", 4))
-            raw_men = min(6, p.get("mentality", 4))
-            
-            p_scores = [
-                (7 - raw_s) / 6.0,
-                (7 - raw_m) / 6.0,
-                (7 - raw_l) / 6.0,
-                (7 - raw_tec) / 6.0,
-                (7 - raw_men) / 6.0
-            ]
-            st.markdown(render_polygon_radar(p_scores, ["近距離", "中距離", "遠距離", "技術", "精神"], color=ovr_color), unsafe_allow_html=True)
+                # 上段：左にデカいOVR、右にAI＆スキル
+                c_ovr_num, c_ai_info = st.columns([1, 1.8])
+                with c_ovr_num:
+                    st.markdown(
+                        f"""
+                        <div style="text-align: center;">
+                            <span style="font-size: 44px; font-weight: 900; color: {ovr_color}; line-height: 1;">{ovr_score}</span>
+                            <div style="font-size: 9px; font-weight: bold; color: {ovr_color};">{rank_label}</div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
+                with c_ai_info:
+                    st.markdown(f"**AI:** `{p.get('ai', '標準型')}`")
+                    st.markdown(f"**スキル:** `{p.get('skills', 'なし')}`")
 
-        # 3. 【右】：横棒パラメータ（縦1列）
-        with c_bars:
+                st.divider()
+
+                # 下段：五角形レーダーチャート
+                raw_s = min(6, p.get("stat_s", 4))
+                raw_m = min(6, p.get("stat_m", 4))
+                raw_l = min(6, p.get("stat_l", 4))
+                raw_tec = min(6, p.get("tech", 4))
+                raw_men = min(6, p.get("mentality", 4))
+                
+                p_scores = [
+                    (7 - raw_s) / 6.0,
+                    (7 - raw_m) / 6.0,
+                    (7 - raw_l) / 6.0,
+                    (7 - raw_tec) / 6.0,
+                    (7 - raw_men) / 6.0
+                ]
+                st.markdown(render_polygon_radar(p_scores, ["近距離", "中距離", "遠距離", "技術", "精神"], color=ovr_color), unsafe_allow_html=True)
+
+        # 3. ［枠3：横棒パラメータ詳細（縦1列）］
+        with c_box_bars:
             with st.container(border=True):
-                st.markdown("<p style='font-weight: bold; font-size: 12px; margin-bottom: 2px;'>📊 パラメータ詳細 (1最強-6最低)</p>", unsafe_allow_html=True)
+                st.markdown("<p style='font-weight: bold; font-size: 11px; margin-bottom: 4px;'>📊 パラメータ詳細 (1最強-6最低)</p>", unsafe_allow_html=True)
                 st.write(f"🎯 **近距離適性**: **{raw_s}**")
                 st.progress((7 - raw_s) / 6.0)
                 st.write(f"🎯 **中距離適性**: **{raw_m}**")
@@ -197,10 +236,10 @@ if view_mode == "👨‍✈️ パイロット":
 
         # 🚀 【下段エリア】：シーズン公式戦績！
         st.write("")
-        st.markdown("#### 🏆 シーズン公式戦績・キルレコード")
+        st.markdown("#### 🏆 シーズン公式戦績")
         with st.container(border=True):
             r1, r2, r3, r4, r5 = st.columns(5)
-            r1.metric("通算撃破数", f"{p.get('kills', 0)} 機", delta="主力スコア" if p.get('kills', 0) >= 5 else None)
+            r1.metric("通算撃破数", f"{p.get('kills', 0)} 機", delta="主力" if p.get('kills', 0) >= 5 else None)
             r2.metric("通算被撃墜", f"{p.get('losses', 0)} 回")
             r3.metric("近命中率", f"{p.get('acc_s', 0.0)}%")
             r4.metric("中命中率", f"{p.get('acc_m', 0.0)}%")
